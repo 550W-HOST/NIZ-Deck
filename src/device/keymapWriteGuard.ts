@@ -4,10 +4,14 @@ import type {
   KeymapWriteMismatch,
   KeymapWriteVerification,
 } from '../domain/types'
+import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import {
   NIZ_COMMAND,
   NIZ_REPORT_LENGTH,
+  encodeKeymapRecord,
   packetType,
+  parseKeymapRecord,
+  summarizeKeymap,
 } from '../protocol/nizProtocol'
 import {
   detectNizDeviceKeyCount,
@@ -110,6 +114,38 @@ export function encodeKeymapCommit(): Uint8Array<ArrayBuffer> {
   const report = new Uint8Array(NIZ_REPORT_LENGTH)
   report.fill(NIZ_COMMAND.DATA_END, 1)
   return report
+}
+
+export function mergeDraftChangesIntoCapture(
+  capture: KeymapCapture,
+  changes: readonly DraftAssignmentChange[],
+): KeymapCapture {
+  if (changes.length === 0) return capture
+
+  const changeMap = new Map<string, DraftAssignmentChange>()
+  for (const change of changes) {
+    changeMap.set(`${change.layer}:${change.position}`, change)
+  }
+
+  const records: KeymapRecord[] = capture.records.map((record) => {
+    const change = changeMap.get(recordKey(record))
+    if (!change) return record
+    const encoded = encodeKeymapRecord(
+      record.layer,
+      record.position,
+      change.assignment,
+      record.functionType,
+    )
+    return parseKeymapRecord(Array.from(encoded))
+  })
+
+  return {
+    ...capture,
+    capturedAt: new Date().toISOString(),
+    summary: summarizeKeymap(records),
+    rawReports: records.map((record) => record.raw),
+    records,
+  }
 }
 
 export function compareCompleteKeymapCaptures(

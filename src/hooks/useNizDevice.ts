@@ -4,6 +4,7 @@ import type {
   KeymapCapture,
   NizDeviceInfo,
 } from '../domain/types'
+import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import type {
   DiagnosticEvent,
   DiagnosticLogEntry,
@@ -14,6 +15,7 @@ import { NizDeviceClient } from '../device/nizDeviceClient'
 import type { DeviceConnectionMode } from '../device/contracts'
 import {
   compareCompleteKeymapCaptures,
+  mergeDraftChangesIntoCapture,
   validateCompleteKeymapCapture,
 } from '../device/keymapWriteGuard'
 import { WebHidTransport } from '../device/webHidTransport'
@@ -42,6 +44,7 @@ export interface NizDeviceState {
   disconnect(): Promise<void>
   refresh(): Promise<void>
   verifyKeymapWrite(): Promise<boolean>
+  writeEditedKeymap(changes: readonly DraftAssignmentChange[]): Promise<boolean>
   exportCapture(): void
   exportCompatibilityReport(): Promise<void>
   clearLogs(): void
@@ -339,6 +342,88 @@ export function useNizDevice(): NizDeviceState {
     }
   }, [capture, client, device, deviceSupport?.canWrite, logger])
 
+  const writeEditedKeymap = useCallback(async (
+    changes: readonly DraftAssignmentChange[],
+  ): Promise<boolean> => {
+    if (!device || !capture) return false
+    if (!deviceSupport?.canWrite) {
+      const message = 'Keymap writing is disabled for this read-only device profile.'
+      logger({ level: 'warn', scope: 'ui', message })
+      setError(message)
+      return false
+    }
+    if (changes.length === 0) return false
+
+    const backup = capture
+    const expected = mergeDraftChangesIntoCapture(backup, changes)
+    let rewriteAttempted = false
+    setError(null)
+    setProgressRecords(0)
+    setProgressTotal(expected.records.length)
+
+    try {
+      setStatus('validating-write')
+      validateCompleteKeymapCapture(expected)
+
+      setStatus('writing-keymap')
+      setProgressRecords(0)
+      rewriteAttempted = true
+      await client.writeEditedKeymap(backup, changes, ({ records, total }) => {
+        setProgressRecords(records)
+        setProgressTotal(total)
+      })
+
+      setStatus('verifying-keymap')
+      setProgressRecords(0)
+      const readback = await client.readKeymap(({ records }) => {
+        setProgressRecords(records)
+      })
+      const verification = compareCompleteKeymapCaptures(expected, readback)
+      if (verification.mismatches.length > 0) {
+        logger({
+          level: 'error',
+          scope: 'protocol',
+          message: 'Edited keymap read-back verification found mismatches',
+          data: {
+            recordCount: verification.recordCount,
+            mismatchCount: verification.mismatches.length,
+            firstMismatches: verification.mismatches.slice(0, 10),
+          },
+        })
+        throw new Error(
+          `Keymap verification found ${verification.mismatches.length} mismatched records`,
+        )
+      }
+
+      logger({
+        level: 'success',
+        scope: 'protocol',
+        message: 'Edited keymap write verified by complete read-back',
+        data: {
+          recordCount: verification.recordCount,
+          mismatches: 0,
+          editedKeys: changes.length,
+        },
+      })
+      setCapture(readback)
+      setRecoveryRequired(false)
+      setProgressRecords(verification.recordCount)
+      setStatus('ready')
+      return true
+    } catch (cause) {
+      if (rewriteAttempted) setRecoveryRequired(true)
+      logger({
+        level: 'error',
+        scope: 'ui',
+        message: 'Edited keymap write failed',
+        data: errorDetails(cause),
+      })
+      setError(cause instanceof Error ? cause.message : String(cause))
+      setStatus('error')
+      return false
+    }
+  }, [capture, client, device, deviceSupport?.canWrite, logger])
+
   const downloadJson = useCallback((value: unknown, filename: string): void => {
     const blob = new Blob([JSON.stringify(value, null, 2)], {
       type: 'application/json',
@@ -413,6 +498,7 @@ export function useNizDevice(): NizDeviceState {
     disconnect,
     refresh,
     verifyKeymapWrite,
+    writeEditedKeymap,
     exportCapture,
     exportCompatibilityReport,
     clearLogs,

@@ -268,6 +268,7 @@ export function KeymapEditorPreview() {
         open={reviewOpen}
         changes={changes}
         layout={NIZ_68_LAYOUT}
+        canWrite={false}
         onClose={() => setReviewOpen(false)}
         onReset={() => dispatchDraft({ type: 'clear' })}
       />

@@ -308,8 +308,15 @@ function App() {
         open={draftReviewOpen}
         changes={draftChanges}
         layout={layout}
+        canWrite={Boolean(niz.deviceSupport?.canWrite && draftChanges.length > 0)}
         onClose={() => setDraftReviewOpen(false)}
         onReset={() => dispatchKeymapDraft({ type: 'clear' })}
+        onWriteToDevice={() => {
+          setDiagnosticsOpen(true)
+          void niz.writeEditedKeymap(draftChanges).then((success) => {
+            if (success) dispatchKeymapDraft({ type: 'clear' })
+          })
+        }}
       />
     </div>
   )
