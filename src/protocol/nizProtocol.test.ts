@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import type { NizKeyAction } from '../domain/types'
 import {
   NIZ_COMMAND,
   decodeVersion,
   encodeCommand,
+  encodeKeymapRecord,
   packetType,
   parseKeymapRecord,
   summarizeKeymap,
@@ -51,5 +53,133 @@ describe('NIZ protocol', () => {
       maxPosition: 5,
       byLayer: { 1: 1, 2: 1 },
     })
+  })
+})
+
+describe('encodeKeymapRecord', () => {
+  function roundTrip(action: NizKeyAction, layer = 1, position = 4, functionType?: number) {
+    const encoded = encodeKeymapRecord(layer, position, action, functionType)
+    return parseKeymapRecord(Array.from(encoded))
+  }
+
+  it('produces a 64-byte report with correct header', () => {
+    const report = encodeKeymapRecord(2, 5, { kind: 'keys', keycodes: [0x04] })
+    expect(report).toHaveLength(64)
+    expect(report[0]).toBe(0x00)
+    expect(report[1]).toBe(NIZ_COMMAND.KEY_DATA)
+    expect(report[2]).toBe(2)
+    expect(report[3]).toBe(5)
+  })
+
+  it('round-trips an unset action', () => {
+    const parsed = roundTrip({ kind: 'unset' })
+    expect(parsed.action).toEqual({ kind: 'unset' })
+    expect(parsed.layer).toBe(1)
+    expect(parsed.position).toBe(4)
+  })
+
+  it('round-trips a keys (chord) action', () => {
+    const action: NizKeyAction = { kind: 'keys', keycodes: [0x04, 0x05, 0x06] }
+    const parsed = roundTrip(action)
+    expect(parsed.action).toEqual(action)
+  })
+
+  it('round-trips an emulate action', () => {
+    const action: NizKeyAction = { kind: 'emulate', delayMs: 100, keycodes: [0x14, 0x15] }
+    const parsed = roundTrip(action, 2, 5)
+    expect(parsed.action).toEqual(action)
+    expect(parsed.layer).toBe(2)
+    expect(parsed.position).toBe(5)
+  })
+
+  it('round-trips a macro with count repeat mode and automatic delay', () => {
+    const action: NizKeyAction = {
+      kind: 'macro',
+      repeatMode: 'count',
+      repeatCount: 3,
+      recordedDelay: false,
+      automaticDelayMs: 50,
+      events: [{ keycode: 0x04 }, { keycode: 0x05 }],
+    }
+    const parsed = roundTrip(action)
+    expect(parsed.action).toEqual(action)
+  })
+
+  it('round-trips a macro with hold repeat mode', () => {
+    const action: NizKeyAction = {
+      kind: 'macro',
+      repeatMode: 'hold',
+      repeatCount: 1,
+      recordedDelay: false,
+      automaticDelayMs: 0,
+      events: [{ keycode: 0x1e }],
+    }
+    const parsed = roundTrip(action)
+    expect(parsed.action).toEqual(action)
+  })
+
+  it('round-trips a macro with toggle repeat mode', () => {
+    const action: NizKeyAction = {
+      kind: 'macro',
+      repeatMode: 'toggle',
+      repeatCount: 0,
+      recordedDelay: false,
+      automaticDelayMs: 200,
+      events: [{ keycode: 0x07 }, { keycode: 0x08 }, { keycode: 0x09 }],
+    }
+    const parsed = roundTrip(action)
+    expect(parsed.action).toEqual(action)
+  })
+
+  it('round-trips a macro with recorded delay events', () => {
+    const action: NizKeyAction = {
+      kind: 'macro',
+      repeatMode: 'count',
+      repeatCount: 2,
+      recordedDelay: true,
+      automaticDelayMs: 0,
+      events: [
+        { keycode: 0x04, marker: 1, delayMs: 120 },
+        { keycode: 0x05, marker: 0, delayMs: 80 },
+      ],
+    }
+    const parsed = roundTrip(action)
+    expect(parsed.action).toEqual(action)
+  })
+
+  it('round-trips an unknown action with explicit functionType', () => {
+    const action: NizKeyAction = { kind: 'unknown', data: [0xaa, 0xbb, 0xcc] }
+    const encoded = encodeKeymapRecord(1, 1, action, 0x05)
+    expect(encoded[4]).toBe(0x05)
+    expect(Array.from(encoded.slice(5, 8))).toEqual([0xaa, 0xbb, 0xcc])
+    const parsed = parseKeymapRecord(Array.from(encoded))
+    expect(parsed.functionType).toBe(0x05)
+    expect(parsed.action.kind).toBe('unknown')
+    if (parsed.action.kind === 'unknown') {
+      expect(parsed.action.data.slice(0, 3)).toEqual([0xaa, 0xbb, 0xcc])
+    }
+  })
+
+  it('throws when encoding unknown without functionType', () => {
+    expect(() => encodeKeymapRecord(1, 1, { kind: 'unknown', data: [0x01] })).toThrow(
+      /functionType is required/,
+    )
+  })
+
+  it('throws when keys action exceeds capacity', () => {
+    const keycodes = Array.from({ length: 59 }, (_, i) => i + 1)
+    expect(() => encodeKeymapRecord(1, 1, { kind: 'keys', keycodes })).toThrow(RangeError)
+  })
+
+  it('reproduces the exact fixture bytes for a keys record', () => {
+    const fixture = [0x00, 0xf0, 0x01, 0x04, 0x00, 0x03, 0x04, 0x05, 0x06]
+    const report = encodeKeymapRecord(1, 4, { kind: 'keys', keycodes: [4, 5, 6] })
+    expect(Array.from(report.slice(0, fixture.length))).toEqual(fixture)
+  })
+
+  it('reproduces the exact fixture bytes for an emulate record', () => {
+    const fixture = [0x00, 0xf0, 0x02, 0x05, 0x01, 0x00, 0x64, 0x02, 0x14, 0x15]
+    const report = encodeKeymapRecord(2, 5, { kind: 'emulate', delayMs: 100, keycodes: [20, 21] })
+    expect(Array.from(report.slice(0, fixture.length))).toEqual(fixture)
   })
 })

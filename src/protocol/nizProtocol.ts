@@ -133,6 +133,89 @@ export function parseKeymapRecord(bytes: readonly number[]): KeymapRecord {
   }
 }
 
+export function encodeKeymapRecord(
+  layer: number,
+  position: number,
+  action: NizKeyAction,
+  functionType?: number,
+): Uint8Array<ArrayBuffer> {
+  const report = new Uint8Array(NIZ_REPORT_LENGTH)
+  report[1] = NIZ_COMMAND.KEY_DATA
+  report[2] = layer
+  report[3] = position
+
+  switch (action.kind) {
+    case 'unset':
+      report[4] = 0x00
+      report[5] = 0
+      break
+    case 'keys': {
+      if (action.keycodes.length > NIZ_REPORT_LENGTH - 6) {
+        throw new RangeError('Too many keycodes for a keys action')
+      }
+      report[4] = 0x00
+      report[5] = action.keycodes.length
+      report.set(action.keycodes, 6)
+      break
+    }
+    case 'emulate': {
+      if (action.keycodes.length > NIZ_REPORT_LENGTH - 8) {
+        throw new RangeError('Too many keycodes for an emulate action')
+      }
+      report[4] = 0x01
+      report[5] = (action.delayMs >> 8) & 0xff
+      report[6] = action.delayMs & 0xff
+      report[7] = action.keycodes.length
+      report.set(action.keycodes, 8)
+      break
+    }
+    case 'macro': {
+      const modeIndex = (['count', 'hold', 'toggle'] as const).indexOf(action.repeatMode)
+      report[4] = 0x02 + modeIndex
+      report[5] = action.repeatCount
+      report[6] = action.recordedDelay ? 1 : 0
+      report[7] = (action.automaticDelayMs >> 8) & 0xff
+      report[8] = action.automaticDelayMs & 0xff
+      if (action.recordedDelay) {
+        const data: number[] = []
+        for (const event of action.events) {
+          data.push(
+            event.keycode,
+            event.marker ?? 0,
+            ((event.delayMs ?? 0) >> 8) & 0xff,
+            (event.delayMs ?? 0) & 0xff,
+          )
+        }
+        if (data.length > NIZ_REPORT_LENGTH - 11) {
+          throw new RangeError('Too many events for a recorded-delay macro')
+        }
+        report[10] = data.length
+        report.set(data, 11)
+      } else {
+        if (action.events.length > NIZ_REPORT_LENGTH - 11) {
+          throw new RangeError('Too many events for a macro')
+        }
+        report[10] = action.events.length
+        report.set(action.events.map((e) => e.keycode), 11)
+      }
+      break
+    }
+    case 'unknown': {
+      if (functionType === undefined) {
+        throw new Error('functionType is required to encode an unknown action')
+      }
+      if (action.data.length > NIZ_REPORT_LENGTH - 5) {
+        throw new RangeError('Unknown action data exceeds report capacity')
+      }
+      report[4] = functionType
+      report.set(action.data, 5)
+      break
+    }
+  }
+
+  return report
+}
+
 export function summarizeKeymap(records: readonly KeymapRecord[]): KeymapSummary {
   const byLayer: Record<number, number> = {}
   const byAction: KeymapSummary['byAction'] = {
