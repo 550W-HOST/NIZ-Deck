@@ -40,6 +40,7 @@ function App() {
   const [selectedPosition, setSelectedPosition] = useState(1)
   const [layoutSelection, setLayoutSelection] = useState<LayoutSelection>('auto')
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
+  const [deviceRailCollapsed, setDeviceRailCollapsed] = useState(false)
   const [writeDialogOpen, setWriteDialogOpen] = useState(false)
   const [draftReviewOpen, setDraftReviewOpen] = useState(false)
   const [keymapDraft, dispatchKeymapDraft] = useReducer(
@@ -189,7 +190,7 @@ function App() {
       />
 
       <div className={contentStackClass}>
-        <div className={workspaceClass(showsDeviceRail, showsKeyInspector)}>
+        <div className={workspaceClass(showsDeviceRail, showsKeyInspector, deviceRailCollapsed)}>
           {showsDeviceRail && (
             <DeviceRail
               device={niz.device}
@@ -197,6 +198,8 @@ function App() {
               firmware={niz.firmware}
               capture={niz.capture}
               readVerification={niz.readVerification}
+              collapsed={deviceRailCollapsed}
+              onToggle={() => setDeviceRailCollapsed((c) => !c)}
             />
           )}
 

@@ -1,4 +1,4 @@
-import { Cpu, Database, ShieldCheck } from 'lucide-react'
+import { Cpu, Database, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
 import type {
   KeymapCapture,
   NizDeviceInfo,
@@ -18,12 +18,19 @@ const rowClass = 'flex min-w-0 items-center justify-between gap-3'
 const termClass = 'inline-flex min-w-0 items-center gap-1.5 text-[11px] text-ink-muted'
 const descriptionClass = 'm-0 max-w-[120px] min-w-0 overflow-hidden text-right font-mono text-[11px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap text-ink'
 
+const toggleButtonClass = [
+  'inline-flex size-[26px] cursor-pointer items-center justify-center rounded-[5px] border-0 bg-transparent p-0 text-[#737a74]',
+  'transition-colors duration-120 hover:bg-[#e8eae6] hover:text-ink',
+].join(' ')
+
 interface DeviceRailProps {
   device: NizDeviceInfo | null
   support: NizDeviceSupport | null
   firmware: string | null
   capture: KeymapCapture | null
   readVerification: CompatibilityReadVerification
+  collapsed: boolean
+  onToggle: () => void
 }
 
 export function DeviceRail({
@@ -32,8 +39,27 @@ export function DeviceRail({
   firmware,
   capture,
   readVerification,
+  collapsed,
+  onToggle,
 }: DeviceRailProps) {
   const { t } = useTranslation()
+
+  if (collapsed) {
+    return (
+      <aside className="flex w-[40px] flex-col items-center border-r border-line bg-surface pt-2 max-[700px]:hidden">
+        <button
+          type="button"
+          className={toggleButtonClass}
+          title={t.device.expand}
+          aria-label={t.device.expand}
+          onClick={onToggle}
+        >
+          <PanelLeftOpen size={16} />
+        </button>
+      </aside>
+    )
+  }
+
   return (
     <aside
       className={cx(
@@ -41,6 +67,18 @@ export function DeviceRail({
         !(device && capture) && 'max-[900px]:grid-cols-1',
       )}
     >
+      <div className="flex items-center justify-end border-b border-line px-2 py-1">
+        <button
+          type="button"
+          className={toggleButtonClass}
+          title={t.device.collapse}
+          aria-label={t.device.collapse}
+          onClick={onToggle}
+        >
+          <PanelLeftClose size={16} />
+        </button>
+      </div>
+
       {device && (
         <section className={sectionClass}>
           <h2 className={sectionHeadingClass}>{t.device.device}</h2>

@@ -181,6 +181,8 @@ export function KeymapEditorPreview() {
             firmware={PREVIEW_CAPTURE.firmware}
             capture={PREVIEW_CAPTURE}
             readVerification={{ attempts: 1, consistent: null }}
+            collapsed={false}
+            onToggle={() => undefined}
           />
 
           <main className={keymapWorkspaceClass}>

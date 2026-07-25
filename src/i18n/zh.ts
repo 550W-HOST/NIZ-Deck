@@ -107,6 +107,8 @@ const zh: TranslationKey = {
     verification: '验证',
     readsMatch: '{n} 次读取匹配',
     read: '{n} 次读取',
+    collapse: '隐藏设备信息',
+    expand: '显示设备信息',
   },
   status: {
     unsupported: 'WebHID 不可用',

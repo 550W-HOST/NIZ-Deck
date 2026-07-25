@@ -105,6 +105,8 @@ const en = {
     verification: 'Verification',
     readsMatch: '{n} reads match',
     read: '{n} read',
+    collapse: 'Hide device info',
+    expand: 'Show device info',
   },
   status: {
     unsupported: 'WebHID unavailable',
