@@ -5,8 +5,7 @@ import App from './App.tsx'
 import { I18nProvider } from './i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const editorPreview = import.meta.env.DEV
-  && new URLSearchParams(window.location.search).get('preview') === 'keymap-editor'
+const editorPreview = new URLSearchParams(window.location.search).get('preview') === 'keymap-editor'
 
 if (editorPreview) {
   void import('./dev/KeymapEditorPreview.tsx').then(({ KeymapEditorPreview }) => {
