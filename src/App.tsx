@@ -13,6 +13,7 @@ import { WriteVerificationDialog } from './components/WriteVerificationDialog'
 import type { LayoutSelection } from './domain/keyboardLayout'
 import { physicalKeyAt, resolveKeyboardLayout } from './data/keyboardLayouts'
 import { useNizDevice } from './hooks/useNizDevice'
+import { useTranslation } from './i18n'
 import {
   createKeymapDraftState,
   draftAssignmentFor,
@@ -31,6 +32,7 @@ import {
 
 function App() {
   const niz = useNizDevice()
+  const { t } = useTranslation()
   const [activeLayer, setActiveLayer] = useState(1)
   const [layerTransitionDirection, setLayerTransitionDirection] = useState<
     'previous' | 'next'
@@ -148,7 +150,7 @@ function App() {
   const runAfterDraftConfirmation = (action: () => void): void => {
     if (
       draftChanges.length > 0
-      && !window.confirm('Discard the pending keymap draft?')
+      && !window.confirm(t.app.discardDraft)
     ) return
     dispatchKeymapDraft({ type: 'clear' })
     setDraftReviewOpen(false)
@@ -202,7 +204,7 @@ function App() {
             <div className={keymapToolbarClass}>
               <div className="min-w-[150px]">
                 <h1 className="m-0 text-[17px] font-bold text-ink">
-                  {niz.device?.productName ?? 'Keymap'}
+                  {niz.device?.productName ?? t.app.title}
                 </h1>
               </div>
               <div className={keymapToolbarActionsClass}>
@@ -291,7 +293,7 @@ function App() {
 
       <WriteVerificationDialog
         open={writeDialogOpen}
-        deviceName={niz.device?.productName ?? 'No device'}
+        deviceName={niz.device?.productName ?? t.app.noDevice}
         firmware={niz.firmware}
         recordCount={niz.capture?.records.length ?? 0}
         recoveryRequired={niz.recoveryRequired}

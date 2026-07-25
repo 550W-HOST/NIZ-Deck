@@ -4,6 +4,7 @@ import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import type { KeyboardLayout } from '../domain/keyboardLayout'
 import { actionLabel, layerName } from '../domain/formatters'
 import { physicalKeyAt } from '../data/keyboardLayouts'
+import { useTranslation } from '../i18n'
 import {
   cx,
   dialogBackdropClass,
@@ -36,6 +37,8 @@ export function DraftReviewDialog({
   onReset,
   onWriteToDevice,
 }: DraftReviewDialogProps) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     if (!open) return undefined
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -70,15 +73,15 @@ export function DraftReviewDialog({
               className="m-0 overflow-hidden text-[15px] font-bold text-ellipsis whitespace-nowrap text-ink"
               id="draft-review-title"
             >
-              Review keymap draft
+              {t.draftReview.title}
             </h2>
           </div>
           <button
             className={dialogCloseButtonClass}
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            title="Close"
+            aria-label={t.draftReview.close}
+            title={t.draftReview.close}
           >
             <X size={16} />
           </button>
@@ -88,9 +91,9 @@ export function DraftReviewDialog({
           <div className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-[9px] border-b border-[#e7d7ac] bg-warning-soft px-4 py-[13px] text-warning">
             <ShieldAlert size={17} />
             <div className="min-w-0">
-              <strong className="block text-[10px]">Draft only</strong>
+              <strong className="block text-[10px]">{t.draftReview.draftOnly}</strong>
               <span className="mt-[3px] block text-[9px] leading-[1.4] text-[#775f2f]">
-                Edited records remain local until protocol encoding is verified.
+                {t.draftReview.draftOnlyDesc}
               </span>
             </div>
           </div>
@@ -106,16 +109,16 @@ export function DraftReviewDialog({
                     {physicalKeyAt(layout, change.position)?.label ?? `#${change.position}`}
                   </strong>
                   <span className="mt-0.5 block text-[8px] text-ink-faint">
-                    {layerName(change.layer)}
+                    {layerName(change.layer, t.layers)}
                   </span>
                 </div>
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_14px_minmax(0,1fr)] items-center gap-[7px]">
                   <span className="col-start-1 min-w-0 overflow-hidden text-[9px] text-ellipsis whitespace-nowrap text-ink-muted">
-                    {actionLabel(change.original)}
+                    {actionLabel(change.original, t.formatter)}
                   </span>
                   <ArrowRight className="col-start-2 text-ink-faint" size={11} />
                   <strong className="col-start-3 min-w-0 overflow-hidden text-[9px] text-ellipsis whitespace-nowrap text-action">
-                    {actionLabel(change.assignment)}
+                    {actionLabel(change.assignment, t.formatter)}
                   </strong>
                 </div>
               </div>
@@ -133,14 +136,14 @@ export function DraftReviewDialog({
             }}
           >
             <RotateCcw size={14} />
-            Reset all
+            {t.draftReview.resetAll}
           </button>
           <button
             className={dialogPrimaryButtonClass}
             type="button"
             onClick={onClose}
           >
-            Continue editing
+            {t.draftReview.continueEditing}
           </button>
           {canWrite && onWriteToDevice && (
             <button
@@ -152,7 +155,7 @@ export function DraftReviewDialog({
               }}
             >
               <Upload size={14} />
-              Write to device
+              {t.draftReview.writeToDevice}
             </button>
           )}
         </footer>

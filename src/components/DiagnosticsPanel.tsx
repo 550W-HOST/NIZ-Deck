@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import type { DiagnosticLogEntry } from '../domain/diagnostics'
+import { useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 interface DiagnosticsPanelProps {
@@ -61,6 +62,7 @@ export function DiagnosticsPanel({
   onClose,
   onClear,
 }: DiagnosticsPanelProps) {
+  const { t } = useTranslation()
   const panelRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const resizeRef = useRef<PanelResize | null>(null)
@@ -168,7 +170,7 @@ export function DiagnosticsPanel({
     <section
       ref={panelRef}
       className="grid min-w-0 flex-none grid-rows-[8px_35px_minmax(0,1fr)] border-t border-[#bfc5bf] bg-[#171b18] text-[#d8ded9]"
-      aria-label="Diagnostics log"
+      aria-label={t.diagnostics.logAria}
       style={{ height: panelHeight }}
     >
       <div
@@ -179,7 +181,7 @@ export function DiagnosticsPanel({
           resizing && 'after:bg-[#9da79f]',
         )}
         role="separator"
-        aria-label="Resize diagnostics panel"
+        aria-label={t.diagnostics.resizeAria}
         aria-orientation="horizontal"
         aria-valuemin={MIN_PANEL_HEIGHT}
         aria-valuemax={panelMaxHeight}
@@ -191,7 +193,7 @@ export function DiagnosticsPanel({
       <header className="flex min-w-0 items-center justify-between gap-3 border-b border-[#303732] bg-[#1e2420] py-0 pr-2 pl-3">
         <div className="flex items-center gap-[7px]">
           <SquareTerminal size={15} />
-          <strong className="text-[10px]">Diagnostics</strong>
+          <strong className="text-[10px]">{t.diagnostics.title}</strong>
           <span className="min-w-5 rounded-[3px] bg-[#303732] px-[5px] py-0.5 text-center font-mono text-[9px] leading-[1.2] text-[#bac2bc]">
             {entries.length}
           </span>
@@ -202,8 +204,8 @@ export function DiagnosticsPanel({
             type="button"
             onClick={() => void copyLogs()}
             disabled={entries.length === 0}
-            aria-label="Copy diagnostics"
-            title="Copy diagnostics"
+            aria-label={t.diagnostics.copy}
+            title={t.diagnostics.copy}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
@@ -212,8 +214,8 @@ export function DiagnosticsPanel({
             type="button"
             onClick={onClear}
             disabled={entries.length === 0}
-            aria-label="Clear diagnostics"
-            title="Clear diagnostics"
+            aria-label={t.diagnostics.clear}
+            title={t.diagnostics.clear}
           >
             <Trash2 size={14} />
           </button>
@@ -221,8 +223,8 @@ export function DiagnosticsPanel({
             className="inline-flex size-[27px] cursor-pointer items-center justify-center rounded-[4px] border border-transparent bg-transparent p-0 text-[#aeb7b0] enabled:hover:border-[#444d46] enabled:hover:bg-[#2a312c] enabled:hover:text-white disabled:cursor-default disabled:opacity-[0.35]"
             type="button"
             onClick={onClose}
-            aria-label="Close diagnostics"
-            title="Close diagnostics"
+            aria-label={t.diagnostics.close}
+            title={t.diagnostics.close}
           >
             <X size={14} />
           </button>
@@ -230,7 +232,7 @@ export function DiagnosticsPanel({
       </header>
       <div className="min-h-0 overflow-auto px-0 pt-1.5 pb-[10px] font-mono" ref={listRef}>
         {entries.length === 0 ? (
-          <p className="mx-3 my-4 text-[10px] text-[#7f8982]">No events</p>
+          <p className="mx-3 my-4 text-[10px] text-[#7f8982]">{t.diagnostics.noEvents}</p>
         ) : entries.map((entry) => (
           <div
             className="grid min-w-[760px] grid-cols-[82px_52px_66px_minmax(180px,auto)] items-baseline gap-[7px] px-3 py-[3px] text-[9px] leading-[1.45] text-[#bcc4be] hover:bg-[#202622]"
