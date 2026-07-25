@@ -46,7 +46,10 @@ export function actionLabel(action: NizKeyAction | undefined): string {
   if (action.kind === 'unset') return 'Unassigned'
   if (action.kind === 'keys') return action.keycodes.map(keycodeName).join(' + ')
   if (action.kind === 'emulate') return action.keycodes.map(keycodeName).join(' → ')
-  if (action.kind === 'macro') return `Macro · ${action.events.length} events`
+  if (action.kind === 'macro') {
+    const modeLabel = action.repeatMode === 'count' ? `×${action.repeatCount}` : action.repeatMode
+    return `Macro (${modeLabel}) · ${action.events.length} events`
+  }
   return 'Unknown action'
 }
 
@@ -66,7 +69,10 @@ export function boardActionLabel(action: NizKeyAction): string {
       ? action.keycodes.map(boardKeycodeLabel).join('→')
       : '—'
   }
-  if (action.kind === 'macro') return `Macro ${action.events.length}`
+  if (action.kind === 'macro') {
+    const prefix = action.repeatMode === 'count' ? `M×${action.repeatCount}` : `M:${action.repeatMode[0]}`
+    return `${prefix} ${action.events.length}`
+  }
   return 'Unknown'
 }
 
