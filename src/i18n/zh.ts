@@ -87,6 +87,8 @@ const zh: TranslationKey = {
     rightFn: '右 Fn',
     leftFn: '左 Fn',
     layer: '第 {n} 层',
+    previous: '上一层',
+    next: '下一层',
   },
   device: {
     device: '设备',

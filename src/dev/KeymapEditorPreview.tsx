@@ -5,7 +5,6 @@ import { DraftBar } from '../components/DraftBar'
 import { DraftReviewDialog } from '../components/DraftReviewDialog'
 import { KeyboardBoard } from '../components/KeyboardBoard'
 import { KeyInspector } from '../components/KeyInspector'
-import { LayerTabs } from '../components/LayerTabs'
 import { LayoutPicker } from '../components/LayoutPicker'
 import { StatusBar } from '../components/StatusBar'
 import { NIZ_68_LAYOUT } from '../data/layout68'
@@ -185,12 +184,6 @@ export function KeymapEditorPreview() {
                 readVerification={{ attempts: 1, consistent: null }}
               />
               <div className={keymapToolbarActionsClass}>
-                <LayerTabs
-                  layers={[1, 2, 3]}
-                  activeLayer={activeLayer}
-                  transitionDirection={transitionDirection}
-                  onChange={changeLayer}
-                />
                 <LayoutPicker
                   layout={NIZ_68_LAYOUT}
                   selection="niz-68-ansi"

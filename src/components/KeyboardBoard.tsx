@@ -4,6 +4,7 @@ import { actionLabel, boardActionLabel } from '../domain/formatters'
 import { useLayerWheelNavigation } from '../hooks/useLayerWheelNavigation'
 import { interpolate, useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
+import { LayerSwitcher } from './LayerSwitcher'
 
 interface KeyboardBoardProps {
   layout: KeyboardLayout
@@ -203,6 +204,11 @@ export function KeyboardBoard({
           </div>
         </section>
       </div>
+      <LayerSwitcher
+        layers={layers}
+        activeLayer={activeLayer}
+        onChange={onLayerChange}
+      />
     </div>
   )
 }

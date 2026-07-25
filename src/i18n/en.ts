@@ -85,6 +85,8 @@ const en = {
     rightFn: 'Right Fn',
     leftFn: 'Left Fn',
     layer: 'Layer {n}',
+    previous: 'Previous layer',
+    next: 'Next layer',
   },
   device: {
     device: 'Device',

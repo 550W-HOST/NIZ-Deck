@@ -6,7 +6,6 @@ import { DraftBar } from './components/DraftBar'
 import { DraftReviewDialog } from './components/DraftReviewDialog'
 import { KeyboardBoard } from './components/KeyboardBoard'
 import { KeyInspector } from './components/KeyInspector'
-import { LayerTabs } from './components/LayerTabs'
 import { LayoutPicker } from './components/LayoutPicker'
 import { StatusBar } from './components/StatusBar'
 import { WriteVerificationDialog } from './components/WriteVerificationDialog'
@@ -199,12 +198,6 @@ function App() {
                 readVerification={niz.readVerification}
               />
               <div className={keymapToolbarActionsClass}>
-                <LayerTabs
-                  layers={layers}
-                  activeLayer={activeLayer}
-                  transitionDirection={layerTransitionDirection}
-                  onChange={handleLayerChange}
-                />
                 <LayoutPicker
                   layout={layout}
                   selection={layoutSelection}
