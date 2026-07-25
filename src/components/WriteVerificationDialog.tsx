@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download, ShieldCheck, TriangleAlert, X } from 'lucide-react'
+import { interpolate, useTranslation } from '../i18n'
 import {
   cx,
   dialogBackdropClass,
@@ -33,6 +34,7 @@ export function WriteVerificationDialog({
   onDownloadBackup,
   onConfirm,
 }: WriteVerificationDialogProps) {
+  const { t } = useTranslation()
   const [acknowledged, setAcknowledged] = useState(false)
 
   useEffect(() => {
@@ -67,15 +69,15 @@ export function WriteVerificationDialog({
           <div className={dialogHeaderTitleClass}>
             <ShieldCheck size={18} />
             <h2 className="m-0 text-[15px] font-bold text-ink" id="write-dialog-title">
-              {recoveryRequired ? 'Restore and verify keymap' : 'Verify keymap write'}
+              {recoveryRequired ? t.writeDialog.restoreTitle : t.writeDialog.verifyTitle}
             </h2>
           </div>
           <button
             className={dialogCloseButtonClass}
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            title="Close"
+            aria-label={t.writeDialog.close}
+            title={t.writeDialog.close}
           >
             <X size={16} />
           </button>
@@ -84,24 +86,23 @@ export function WriteVerificationDialog({
         <div className="px-[18px] pt-[18px] pb-4">
           <div className="flex items-center gap-2 text-xs text-warning">
             <TriangleAlert size={17} />
-            <strong>Complete keymap rewrite</strong>
+            <strong>{t.writeDialog.completeRewrite}</strong>
           </div>
           <p className="mt-[10px] mb-4 text-[11px] leading-[1.55] text-ink-muted">
-            This sends <code className="font-mono text-[10px] leading-none font-semibold text-[#4f5751]">0xF1</code>, rewrites all {recordCount} records unchanged,
-            commits with <code className="font-mono text-[10px] leading-none font-semibold text-[#4f5751]">0xF6</code>, then reads every record back.
+            {interpolate(t.writeDialog.rewriteDesc, { count: recordCount })}
           </p>
           <dl className="m-0 border-y border-line py-3">
             <div className="flex items-center justify-between gap-[18px]">
-              <dt className="text-[10px] text-ink-muted">Device</dt>
+              <dt className="text-[10px] text-ink-muted">{t.writeDialog.device}</dt>
               <dd className="m-0 min-w-0 overflow-hidden text-right font-mono text-[10px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap">{deviceName}</dd>
             </div>
             <div className="mt-2 flex items-center justify-between gap-[18px]">
-              <dt className="text-[10px] text-ink-muted">Firmware</dt>
-              <dd className="m-0 min-w-0 overflow-hidden text-right font-mono text-[10px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap">{firmware ?? 'Unavailable'}</dd>
+              <dt className="text-[10px] text-ink-muted">{t.writeDialog.firmware}</dt>
+              <dd className="m-0 min-w-0 overflow-hidden text-right font-mono text-[10px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap">{firmware ?? t.writeDialog.unavailable}</dd>
             </div>
             <div className="mt-2 flex items-center justify-between gap-[18px]">
-              <dt className="text-[10px] text-ink-muted">Backup</dt>
-              <dd className="m-0 min-w-0 overflow-hidden text-right font-mono text-[10px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap">{recordCount} records</dd>
+              <dt className="text-[10px] text-ink-muted">{t.writeDialog.backup}</dt>
+              <dd className="m-0 min-w-0 overflow-hidden text-right font-mono text-[10px] leading-[1.3] font-semibold text-ellipsis whitespace-nowrap">{recordCount}{t.writeDialog.records}</dd>
             </div>
           </dl>
 
@@ -112,16 +113,16 @@ export function WriteVerificationDialog({
               checked={acknowledged}
               onChange={(event) => setAcknowledged(event.target.checked)}
             />
-            <span>I will keep the keyboard connected until read-back verification finishes.</span>
+            <span>{t.writeDialog.acknowledge}</span>
           </label>
         </div>
 
         <footer className={cx(dialogFooterClass, 'flex-wrap py-[11px]')}>
           <button className={dialogButtonClass} type="button" onClick={onDownloadBackup}>
             <Download size={15} />
-            Download backup
+            {t.writeDialog.downloadBackup}
           </button>
-          <button className={dialogButtonClass} type="button" onClick={onClose}>Cancel</button>
+          <button className={dialogButtonClass} type="button" onClick={onClose}>{t.writeDialog.cancel}</button>
           <button
             className={cx(
               dialogDangerButtonClass,
@@ -132,7 +133,7 @@ export function WriteVerificationDialog({
             onClick={onConfirm}
           >
             <ShieldCheck size={15} />
-            Write and verify
+            {t.writeDialog.writeAndVerify}
           </button>
         </footer>
       </section>

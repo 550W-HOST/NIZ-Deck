@@ -12,6 +12,7 @@ import {
 import type { PhysicalKey } from '../domain/keyboardLayout'
 import type { NizKeyAction } from '../domain/types'
 import { layerName } from '../domain/formatters'
+import { interpolate, useTranslation } from '../i18n'
 import {
   isModifierKeyboardCode,
   keycodeForKeyboardCode,
@@ -94,6 +95,7 @@ export function KeyActionPicker({
   onClose,
   onSave,
 }: KeyActionPickerProps) {
+  const { t } = useTranslation()
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<PickerMode>(() => initialMode(action))
   const [keycodes, setKeycodes] = useState<number[]>(() => initialKeycodes(action))
@@ -281,10 +283,10 @@ export function KeyActionPicker({
                 className="m-0 overflow-hidden text-[15px] font-bold text-ellipsis whitespace-nowrap text-ink"
                 id="key-action-dialog-title"
               >
-                Assign {physicalKey?.label ?? 'key'}
+                {interpolate(t.picker.assign, { key: physicalKey?.label ?? 'key' })}
               </h2>
               <span className="mt-0.5 block text-[9px] text-ink-muted">
-                {layerName(activeLayer)}
+                {layerName(activeLayer, t.layers)}
               </span>
             </div>
           </div>
@@ -292,8 +294,8 @@ export function KeyActionPicker({
             className={dialogCloseButtonClass}
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            title="Close"
+            aria-label={t.picker.close}
+            title={t.picker.close}
           >
             <X size={16} />
           </button>
@@ -302,7 +304,7 @@ export function KeyActionPicker({
         <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_auto_auto_minmax(120px,1fr)] gap-3 overflow-hidden px-4 pt-[15px] pb-4 max-[520px]:gap-[10px] max-[520px]:p-3">
           <div
             className="inline-flex w-fit rounded-md border border-line-strong bg-[#e9ece7] p-[3px] max-[520px]:w-full"
-            aria-label="Assignment type"
+            aria-label={t.picker.assignmentType}
           >
             <button
               type="button"
@@ -313,7 +315,7 @@ export function KeyActionPicker({
               aria-pressed={mode === 'keys'}
               onClick={() => changeMode('keys')}
             >
-              Key / chord
+              {t.picker.keyChord}
             </button>
             <button
               type="button"
@@ -324,7 +326,7 @@ export function KeyActionPicker({
               aria-pressed={mode === 'sequence'}
               onClick={() => changeMode('sequence')}
             >
-              Sequence
+              {t.picker.sequence}
             </button>
             <button
               type="button"
@@ -335,34 +337,34 @@ export function KeyActionPicker({
               aria-pressed={mode === 'macro'}
               onClick={() => changeMode('macro')}
             >
-              Macro
+              {t.picker.macro}
             </button>
           </div>
 
           {mode === 'macro' ? (
-            <section className="min-w-0 border-b border-line pb-3" aria-label="Macro events">
+            <section className="min-w-0 border-b border-line pb-3" aria-label={t.picker.macroEvents}>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <strong className="text-[10px] uppercase">Macro events</strong>
+                <strong className="text-[10px] uppercase">{t.picker.macroEvents}</strong>
                 <span className="font-mono text-[9px] leading-none text-ink-faint">
                   {macroEvents.length}/{MAX_MACRO_EVENTS}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="grid grid-cols-[auto_auto] items-center gap-[5px] text-[9px] text-ink-muted">
-                  <span>Repeat</span>
+                  <span>{t.picker.repeat}</span>
                   <select
                     className="h-7 cursor-pointer rounded-[5px] border border-line-strong bg-surface px-[5px] text-[10px] text-ink"
                     value={repeatMode}
                     onChange={(event) => setRepeatMode(event.currentTarget.value as MacroRepeatMode)}
                   >
-                    <option value="count">Count</option>
-                    <option value="hold">Hold</option>
-                    <option value="toggle">Toggle</option>
+                    <option value="count">{t.picker.count}</option>
+                    <option value="hold">{t.picker.hold}</option>
+                    <option value="toggle">{t.picker.toggle}</option>
                   </select>
                 </label>
                 {repeatMode === 'count' && (
                   <label className="grid grid-cols-[auto_58px] items-center gap-[5px] text-[9px] text-ink-muted">
-                    <span>Times</span>
+                    <span>{t.picker.times}</span>
                     <input
                       className="h-7 w-[58px] rounded-[5px] border border-line-strong bg-surface px-[7px] py-0 font-mono text-[10px] leading-none text-ink"
                       type="number"
@@ -375,7 +377,7 @@ export function KeyActionPicker({
                   </label>
                 )}
                 <label className="grid grid-cols-[auto_78px_auto] items-center gap-[5px] text-[9px] text-ink-muted">
-                  <span>Delay</span>
+                  <span>{t.picker.delay}</span>
                   <input
                     className="h-7 w-[78px] rounded-[5px] border border-line-strong bg-surface px-[7px] py-0 font-mono text-[10px] leading-none text-ink"
                     type="number"
@@ -385,13 +387,13 @@ export function KeyActionPicker({
                     value={macroDelayMs}
                     onChange={(event) => setMacroDelayMs(event.currentTarget.valueAsNumber || 0)}
                   />
-                  <span>ms</span>
+                  <span>{t.picker.ms}</span>
                 </label>
               </div>
               <div className="mt-[10px] flex min-h-[30px] flex-wrap items-center gap-[5px]">
                 {macroEvents.length === 0 ? (
                   <span className="inline-flex min-h-[25px] items-center text-[9px] text-ink-faint">
-                    No events added
+                    {t.picker.noEvents}
                   </span>
                 ) : macroEvents.map((event, index) => (
                   <span
@@ -405,7 +407,7 @@ export function KeyActionPicker({
                       disabled={index === 0}
                       onClick={() => moveMacroEvent(index, -1)}
                       aria-label={`Move ${keycodeName(event.keycode)} up`}
-                      title="Move up"
+                      title={t.picker.moveUp}
                     >
                       <ChevronUp size={11} />
                     </button>
@@ -415,7 +417,7 @@ export function KeyActionPicker({
                       disabled={index === macroEvents.length - 1}
                       onClick={() => moveMacroEvent(index, 1)}
                       aria-label={`Move ${keycodeName(event.keycode)} down`}
-                      title="Move down"
+                      title={t.picker.moveDown}
                     >
                       <ChevronDown size={11} />
                     </button>
@@ -425,14 +427,14 @@ export function KeyActionPicker({
                       min="0"
                       max="65535"
                       step="1"
-                      placeholder="ms"
+                      placeholder={t.picker.ms}
                       value={event.delayMs ?? ''}
                       onChange={(changeEvent) => {
                         const raw = changeEvent.currentTarget.value
                         setMacroEventDelay(index, raw === '' ? undefined : (changeEvent.currentTarget.valueAsNumber || 0))
                       }}
                       aria-label={`Delay for ${keycodeName(event.keycode)}`}
-                      title="Per-event delay (ms)"
+                      title={t.picker.perEventDelay}
                     />
                     <button
                       className="inline-flex size-[19px] cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent p-0 text-ink-faint hover:bg-surface-strong hover:text-ink"
@@ -451,7 +453,7 @@ export function KeyActionPicker({
             <section className="min-w-0 border-b border-line pb-3" aria-label="Selected keycodes">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <strong className="text-[10px] uppercase">
-                  {mode === 'keys' ? 'Chord' : 'Sequence'}
+                  {mode === 'keys' ? t.picker.chord : t.picker.sequence}
                 </strong>
                 <span className="font-mono text-[9px] leading-none text-ink-faint">
                   {keycodes.length}/{maxKeycodes}
@@ -460,7 +462,7 @@ export function KeyActionPicker({
               <div className="flex min-h-[30px] flex-wrap items-center gap-[5px]">
                 {keycodes.length === 0 ? (
                   <span className="inline-flex min-h-[25px] items-center text-[9px] text-ink-faint">
-                    No keys selected
+                    {t.picker.noKeysSelected}
                   </span>
                 ) : keycodes.map((keycode, index) => (
                   <span
@@ -484,7 +486,7 @@ export function KeyActionPicker({
               </div>
               {mode === 'sequence' && (
                 <label className="mt-[10px] grid w-fit grid-cols-[auto_78px_auto] items-center gap-[7px] text-[9px] text-ink-muted">
-                  <span>Delay</span>
+                  <span>{t.picker.delay}</span>
                   <input
                     className="h-7 w-[78px] rounded-[5px] border border-line-strong bg-surface px-[7px] py-0 font-mono text-[10px] leading-none text-ink"
                     type="number"
@@ -494,7 +496,7 @@ export function KeyActionPicker({
                     value={delayMs}
                     onChange={(event) => setDelayMs(event.currentTarget.valueAsNumber || 0)}
                   />
-                  <span>ms</span>
+                  <span>{t.picker.ms}</span>
                 </label>
               )}
             </section>
@@ -508,43 +510,43 @@ export function KeyActionPicker({
                 capturing && 'border-[#dba7a2] bg-danger-soft text-danger hover:border-[#dba7a2] hover:bg-danger-soft',
               )}
               onClick={() => setCapturing((current) => !current)}
-              title={mode === 'keys' ? 'Capture a physical key chord' : 'Append physical keys'}
+              title={mode === 'keys' ? t.picker.captureChord : t.picker.appendKeys}
             >
               {capturing ? <CircleStop size={15} /> : <Keyboard size={15} />}
               {capturing
-                ? 'Stop recording'
+                ? t.picker.stopRecording
                 : mode === 'keys'
-                  ? 'Record chord'
+                  ? t.picker.recordChord
                   : mode === 'macro'
-                    ? 'Record macro'
-                    : 'Record sequence'}
+                    ? t.picker.recordMacro
+                    : t.picker.recordSequence}
             </button>
             <span className="text-[9px] text-danger" aria-live="polite">
-              {capturing ? 'Listening…' : ''}
+              {capturing ? t.picker.listening : ''}
             </span>
           </div>
 
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_148px] gap-2 max-[520px]:grid-cols-[minmax(0,1fr)]">
             <label className="relative flex h-8 items-center gap-[7px] rounded-[5px] border border-line-strong bg-surface px-[9px] py-0 text-ink-faint focus-within:border-action focus-within:ring-2 focus-within:ring-[rgba(45,99,162,0.14)]">
               <Search size={14} />
-              <span className="sr-only">Search keycodes</span>
+              <span className="sr-only">{t.picker.searchKeycodes}</span>
               <input
                 className="h-full w-full min-w-0 border-0 bg-transparent text-[10px] text-ink outline-0 placeholder:text-ink-faint"
                 ref={searchInputRef}
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
-                placeholder="Search keys and functions"
+                placeholder={t.picker.searchPlaceholder}
               />
             </label>
             <label className="relative flex h-8 items-center rounded-[5px] border border-line-strong bg-surface px-[7px] py-0 focus-within:border-action focus-within:ring-2 focus-within:ring-[rgba(45,99,162,0.14)]">
-              <span className="sr-only">Keycode category</span>
+              <span className="sr-only">{t.picker.keycodeCategory}</span>
               <select
                 className="h-full w-full min-w-0 cursor-pointer border-0 bg-transparent text-[10px] text-ink outline-0"
                 value={category}
                 onChange={(event) => setCategory(event.currentTarget.value as CategoryFilter)}
               >
-                <option value="All">All categories</option>
+                <option value="All">{t.picker.allCategories}</option>
                 {NIZ_KEYCODE_CATEGORIES.map((value) => (
                   <option value={value} key={value}>{value}</option>
                 ))}
@@ -554,11 +556,11 @@ export function KeyActionPicker({
 
           <div
             className="grid min-h-0 min-w-0 grid-cols-2 content-start overflow-auto rounded-md border border-line bg-surface max-[520px]:grid-cols-1"
-            aria-label="Available keycodes"
+            aria-label={t.picker.availableKeycodes}
           >
             {filteredOptions.length === 0 ? (
               <p className="col-span-full mx-3 my-7 text-center text-[10px] text-ink-faint">
-                No matching keys
+                {t.picker.noMatchingKeys}
               </p>
             ) : filteredOptions.map((option) => {
               const selected = keycodes.includes(option.keycode)
@@ -592,13 +594,13 @@ export function KeyActionPicker({
         </div>
 
         <footer className={dialogFooterClass}>
-          <button className={dialogButtonClass} type="button" onClick={onClose}>Cancel</button>
+          <button className={dialogButtonClass} type="button" onClick={onClose}>{t.picker.cancel}</button>
           <button
             className={dialogPrimaryButtonClass}
             type="submit"
             disabled={!canSave}
           >
-            Save assignment
+            {t.picker.saveAssignment}
           </button>
         </footer>
       </form>

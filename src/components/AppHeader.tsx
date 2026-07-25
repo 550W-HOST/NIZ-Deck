@@ -2,6 +2,7 @@ import {
   Download,
   FileDown,
   Keyboard,
+  Languages,
   RefreshCw,
   ScanSearch,
   ShieldCheck,
@@ -10,6 +11,7 @@ import {
   Usb,
 } from 'lucide-react'
 import type { DeviceStatus, NizDeviceInfo } from '../domain/types'
+import { useTranslation } from '../i18n'
 import {
   cx,
   iconButtonClass,
@@ -62,6 +64,7 @@ export function AppHeader({
   onToggleDiagnostics,
 }: AppHeaderProps) {
   const busy = busyStatuses.includes(status)
+  const { t, locale, setLocale } = useTranslation()
 
   return (
     <header
@@ -76,17 +79,27 @@ export function AppHeader({
           <Keyboard size={18} strokeWidth={2.2} />
         </span>
         <strong className="overflow-hidden text-[13px] font-bold text-ellipsis whitespace-nowrap text-ink">
-          NIZ Deck
+          {t.header.brand}
         </strong>
       </div>
 
       <div className="flex min-w-0 items-center justify-self-end gap-[7px]">
         <button
+          className={iconButtonClass}
+          type="button"
+          onClick={() => setLocale(locale === 'en' ? 'zh' : 'en')}
+          aria-label={t.language.switch}
+          title={t.language.switch}
+          data-locale={locale}
+        >
+          <Languages size={17} />
+        </button>
+        <button
           className={cx(iconButtonClass, 'relative')}
           type="button"
           onClick={onToggleDiagnostics}
-          aria-label="Open diagnostics"
-          title="Open diagnostics"
+          aria-label={t.header.openDiagnostics}
+          title={t.header.openDiagnostics}
         >
           <SquareTerminal size={17} />
           {diagnosticAlertCount > 0 && (
@@ -108,8 +121,8 @@ export function AppHeader({
               type="button"
               onClick={onVerifyWrite}
               disabled={!canVerifyWrite || busy}
-              aria-label={recoveryRequired ? 'Restore and verify keymap' : 'Verify keymap write'}
-              title={recoveryRequired ? 'Restore and verify keymap' : 'Verify keymap write'}
+              aria-label={recoveryRequired ? t.header.restoreAndVerify : t.header.verifyWrite}
+              title={recoveryRequired ? t.header.restoreAndVerify : t.header.verifyWrite}
             >
               <ShieldCheck size={17} />
             </button>
@@ -118,8 +131,8 @@ export function AppHeader({
               type="button"
               onClick={onRefresh}
               disabled={busy || !canRefresh}
-              aria-label="Refresh keymap"
-              title="Refresh keymap"
+              aria-label={t.header.refreshKeymap}
+              title={t.header.refreshKeymap}
             >
               <RefreshCw
                 size={17}
@@ -132,11 +145,11 @@ export function AppHeader({
               onClick={onExport}
               disabled={!canExport}
               aria-label={exportMode === 'compatibility'
-                ? 'Export compatibility report'
-                : 'Export keymap'}
+                ? t.header.exportCompatibility
+                : t.header.exportKeymap}
               title={exportMode === 'compatibility'
-                ? 'Export compatibility report'
-                : 'Export keymap'}
+                ? t.header.exportCompatibility
+                : t.header.exportKeymap}
             >
               {exportMode === 'compatibility'
                 ? <FileDown size={17} />
@@ -150,11 +163,11 @@ export function AppHeader({
             type="button"
             onClick={onDisconnect}
             disabled={busy}
-            aria-label="Disconnect keyboard"
-            title="Disconnect keyboard"
+            aria-label={t.header.disconnectKeyboard}
+            title={t.header.disconnectKeyboard}
           >
             <Unplug size={16} />
-            <span className="max-[700px]:hidden">Disconnect</span>
+            <span className="max-[700px]:hidden">{t.header.disconnect}</span>
           </button>
         ) : (
           <>
@@ -163,8 +176,8 @@ export function AppHeader({
               type="button"
               onClick={onConnectCompatibility}
               disabled={busy || status === 'unsupported'}
-              aria-label="Detect unknown device"
-              title="Detect unknown device"
+              aria-label={t.header.detectUnknown}
+              title={t.header.detectUnknown}
             >
               <ScanSearch size={17} />
             </button>
@@ -173,11 +186,11 @@ export function AppHeader({
               type="button"
               onClick={onConnect}
               disabled={busy || status === 'unsupported'}
-              aria-label="Connect keyboard"
-              title="Connect keyboard"
+              aria-label={t.header.connectKeyboard}
+              title={t.header.connectKeyboard}
             >
               <Usb size={16} />
-              <span className="max-[700px]:hidden">Connect</span>
+              <span className="max-[700px]:hidden">{t.header.connect}</span>
             </button>
           </>
         )}

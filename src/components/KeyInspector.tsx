@@ -12,6 +12,7 @@ import type { PhysicalKey } from '../domain/keyboardLayout'
 import { actionLabel, formatHex, layerName } from '../domain/formatters'
 import { keycodeName } from '../data/nizKeycodes'
 import { KeyActionPicker } from './KeyActionPicker'
+import { useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 const inspectorLabelClass = 'flex items-center gap-[5px] text-[10px] font-[750] uppercase text-[#737a74]'
@@ -31,6 +32,7 @@ interface KeyInspectorProps {
 }
 
 function ActionDetails({ action }: { action: NizKeyAction }) {
+  const { t } = useTranslation()
   if (action.kind === 'unset') return null
 
   if (action.kind === 'keys' || action.kind === 'emulate') {
@@ -55,22 +57,22 @@ function ActionDetails({ action }: { action: NizKeyAction }) {
     return (
       <dl className="mt-[10px] mb-0">
         <div className={propertyRowClass}>
-          <dt className={propertyTermClass}>Mode</dt>
+          <dt className={propertyTermClass}>{t.inspector.mode}</dt>
           <dd className={propertyDescriptionClass}>{action.repeatMode}</dd>
         </div>
         <div className={cx(propertyRowClass, 'mt-[10px]')}>
-          <dt className={propertyTermClass}>Events</dt>
+          <dt className={propertyTermClass}>{t.inspector.events}</dt>
           <dd className={propertyDescriptionClass}>{action.events.length}</dd>
         </div>
         <div className={cx(propertyRowClass, 'mt-[10px]')}>
-          <dt className={propertyTermClass}>Delay</dt>
+          <dt className={propertyTermClass}>{t.inspector.delay}</dt>
           <dd className={propertyDescriptionClass}>{action.automaticDelayMs} ms</dd>
         </div>
       </dl>
     )
   }
 
-  return <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">{action.data.length} raw bytes</p>
+  return <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">{action.data.length}{t.inspector.rawBytes}</p>
 }
 
 export function KeyInspector({
@@ -83,6 +85,7 @@ export function KeyInspector({
   onAssign,
   onRevert,
 }: KeyInspectorProps) {
+  const { t } = useTranslation()
   const [pickerOpen, setPickerOpen] = useState(false)
   const currentAction = assignment ?? record?.action
 
@@ -95,29 +98,29 @@ export function KeyInspector({
           <KeyRound size={20} />
         </div>
         <div className="min-w-0">
-          <span className="block text-[9px] text-ink-faint">Selected key</span>
+          <span className="block text-[9px] text-ink-faint">{t.inspector.selectedKey}</span>
           <h2 className="mt-0.5 mb-0 overflow-hidden text-base font-bold text-ellipsis whitespace-nowrap text-ink">
-            {physicalKey?.label ?? 'Unknown'}
+            {physicalKey?.label ?? t.inspector.unknown}
           </h2>
           <small className="mt-[3px] block text-[9px] text-ink-muted">
-            {layerName(activeLayer)}
+            {layerName(activeLayer, t.layers)}
           </small>
         </div>
       </div>
 
       <section className="border-b border-line p-4 max-[900px]:min-w-0 max-[900px]:border-r max-[900px]:border-b-0 max-[700px]:border-r-0 max-[700px]:border-b">
         <div className="mb-[13px] flex items-center justify-between gap-3">
-          <h3 className={inspectorLabelClass}>Assignment</h3>
+          <h3 className={inspectorLabelClass}>{t.inspector.assignment}</h3>
           {changed && (
             <span className="rounded-[3px] bg-warning-soft px-[5px] py-0.5 text-[8px] font-[750] uppercase text-warning">
-              Draft
+              {t.inspector.draft}
             </span>
           )}
         </div>
         {record && currentAction ? (
           <>
             <strong className="block text-sm leading-[1.35] text-ink [overflow-wrap:anywhere]">
-              {actionLabel(currentAction)}
+              {actionLabel(currentAction, t.formatter)}
             </strong>
             <ActionDetails action={currentAction} />
             {editable && onAssign ? (
@@ -128,15 +131,15 @@ export function KeyInspector({
                   onClick={() => setPickerOpen(true)}
                 >
                   <Pencil size={14} />
-                  Change
+                  {t.inspector.change}
                 </button>
                 <button
                   className="inline-flex size-[31px] flex-none cursor-pointer items-center justify-center rounded-[5px] border border-line-strong bg-surface p-0 text-[#4d554f] enabled:hover:border-[#a8afa8] enabled:hover:bg-[#eef0ed] disabled:cursor-default disabled:opacity-[0.38]"
                   type="button"
                   disabled={currentAction.kind === 'unset'}
                   onClick={() => onAssign({ kind: 'unset' })}
-                  aria-label="Unassign key"
-                  title="Unassign key"
+                  aria-label={t.inspector.unassignKey}
+                  title={t.inspector.unassignKey}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -145,8 +148,8 @@ export function KeyInspector({
                     className="inline-flex size-[31px] flex-none cursor-pointer items-center justify-center rounded-[5px] border border-line-strong bg-surface p-0 text-[#4d554f] hover:border-[#a8afa8] hover:bg-[#eef0ed]"
                     type="button"
                     onClick={onRevert}
-                    aria-label="Restore device assignment"
-                    title="Restore device assignment"
+                    aria-label={t.inspector.restoreAssignment}
+                    title={t.inspector.restoreAssignment}
                   >
                     <RotateCcw size={14} />
                   </button>
@@ -154,12 +157,12 @@ export function KeyInspector({
               </div>
             ) : (
               <p className="mt-[13px] mb-0 text-[9px] text-ink-faint">
-                Read-only device profile
+                {t.inspector.readOnly}
               </p>
             )}
           </>
         ) : (
-          <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">No data for this key</p>
+          <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">{t.inspector.noData}</p>
         )}
       </section>
 
@@ -172,20 +175,20 @@ export function KeyInspector({
             className="transition-transform duration-140 group-open/details:rotate-90"
             size={14}
           />
-          Technical details
+          {t.inspector.technicalDetails}
         </summary>
         <div className="px-4 pb-4">
           <dl className="m-0">
             <div className={propertyRowClass}>
-              <dt className={propertyTermClass}>Position</dt>
+              <dt className={propertyTermClass}>{t.inspector.position}</dt>
               <dd className={propertyDescriptionClass}>#{physicalKey?.position ?? '—'}</dd>
             </div>
             <div className={cx(propertyRowClass, 'mt-[10px]')}>
-              <dt className={propertyTermClass}>Layer</dt>
-              <dd className={propertyDescriptionClass}>{layerName(activeLayer)}</dd>
+              <dt className={propertyTermClass}>{t.inspector.layer}</dt>
+              <dd className={propertyDescriptionClass}>{layerName(activeLayer, t.layers)}</dd>
             </div>
             <div className={cx(propertyRowClass, 'mt-[10px]')}>
-              <dt className={propertyTermClass}>Function</dt>
+              <dt className={propertyTermClass}>{t.inspector.function}</dt>
               <dd
                 className={propertyDescriptionClass}
                 data-function-type={record ? formatHex(record.functionType, 2) : undefined}
@@ -196,7 +199,7 @@ export function KeyInspector({
           </dl>
           <div className="mt-4 border-t border-line pt-4">
             <h3 className={cx(inspectorLabelClass, 'mb-[13px]')}>
-              <Binary size={14} /> Raw report
+              <Binary size={14} /> {t.inspector.rawReport}
             </h3>
             <div className="grid grid-cols-8 gap-1">
               {record?.raw.slice(0, 16).map((byte, index) => (

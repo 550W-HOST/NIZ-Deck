@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Circle, LoaderCircle } from 'lucide-react'
 import type { DeviceStatus } from '../domain/types'
+import { useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 interface StatusBarProps {
@@ -9,26 +10,26 @@ interface StatusBarProps {
   error: string | null
 }
 
-const statusText: Record<DeviceStatus, string> = {
-  unsupported: 'WebHID unavailable',
-  disconnected: 'Disconnected',
-  connecting: 'Waiting for device',
-  'inspection-only': 'Metadata only · no protocol commands sent',
-  'reading-version': 'Reading firmware',
-  'reading-keymap': 'Reading keymap',
-  'validating-write': 'Checking keymap backup',
-  'writing-keymap': 'Writing complete keymap',
-  'verifying-keymap': 'Reading keymap back',
-  ready: 'Synced',
-  error: 'Device error',
-}
-
 export function StatusBar({
   status,
   progressRecords,
   progressTotal,
   error,
 }: StatusBarProps) {
+  const { t } = useTranslation()
+  const statusText: Record<DeviceStatus, string> = {
+    unsupported: t.status.unsupported,
+    disconnected: t.status.disconnected,
+    connecting: t.status.connecting,
+    'inspection-only': t.status.inspectionOnly,
+    'reading-version': t.status.readingVersion,
+    'reading-keymap': t.status.readingKeymap,
+    'validating-write': t.status.validatingWrite,
+    'writing-keymap': t.status.writingKeymap,
+    'verifying-keymap': t.status.verifyingKeymap,
+    ready: t.status.ready,
+    error: t.status.error,
+  }
   const busy = status === 'connecting'
     || status.startsWith('reading-')
     || status === 'validating-write'
@@ -68,7 +69,7 @@ export function StatusBar({
         </span>
         {showsRecordProgress && (
           <strong className="text-[9px] text-ink">
-            {progressRecords}{progressTotal > 0 ? ` / ${progressTotal}` : ''} records
+            {progressRecords}{progressTotal > 0 ? ` / ${progressTotal}` : ''}{t.status.records}
           </strong>
         )}
       </div>

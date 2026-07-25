@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { layerName } from '../domain/formatters'
+import { useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 interface LayerTabsProps {
@@ -16,6 +17,7 @@ export function LayerTabs({
   transitionDirection,
   onChange,
 }: LayerTabsProps) {
+  const { t } = useTranslation()
   const tablistRef = useRef<HTMLDivElement>(null)
 
   const handleKeyDown = (
@@ -105,7 +107,7 @@ export function LayerTabs({
         'max-[700px]:w-full max-[700px]:flex-row max-[700px]:border-line max-[700px]:shadow-none max-[700px]:[backdrop-filter:none]',
       ].join(' ')}
       role="tablist"
-      aria-label="Keymap layers; use the mouse wheel to switch"
+      aria-label={t.layers.tablistAria}
       data-transition={transitionDirection}
       ref={tablistRef}
     >
@@ -129,7 +131,7 @@ export function LayerTabs({
           onClick={() => onChange(layer)}
           onKeyDown={(event) => handleKeyDown(event, layer)}
         >
-          {layerName(layer)}
+          {layerName(layer, t.layers)}
         </button>
       ))}
     </div>

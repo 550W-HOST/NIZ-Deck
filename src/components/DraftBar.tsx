@@ -1,4 +1,5 @@
 import { Eye, Redo2, RotateCcw, Undo2 } from 'lucide-react'
+import { useTranslation } from '../i18n'
 
 interface DraftBarProps {
   changeCount: number
@@ -19,10 +20,11 @@ export function DraftBar({
   onReset,
   onReview,
 }: DraftBarProps) {
+  const { t } = useTranslation()
   return (
     <aside
       className="flex min-w-0 items-center justify-between gap-4 border-t border-[#c6b281] bg-[#fffaf0] px-3 max-[520px]:gap-2 max-[520px]:px-2"
-      aria-label="Keymap draft controls"
+      aria-label={t.draft.controlsAria}
     >
       <div
         className="flex min-w-0 items-center gap-2 text-[#6f5317]"
@@ -33,7 +35,7 @@ export function DraftBar({
           {changeCount}
         </span>
         <strong className="overflow-hidden text-[10px] text-ellipsis whitespace-nowrap max-[520px]:hidden">
-          {changeCount === 1 ? 'change' : 'changes'} pending
+          {changeCount === 1 ? t.draft.changePending : t.draft.changesPending}
         </strong>
       </div>
       <div className="flex min-w-0 flex-none items-center gap-1.5">
@@ -42,8 +44,8 @@ export function DraftBar({
           type="button"
           disabled={!canUndo}
           onClick={onUndo}
-          aria-label="Undo draft change"
-          title="Undo draft change"
+          aria-label={t.draft.undo}
+          title={t.draft.undo}
         >
           <Undo2 size={15} />
         </button>
@@ -52,8 +54,8 @@ export function DraftBar({
           type="button"
           disabled={!canRedo}
           onClick={onRedo}
-          aria-label="Redo draft change"
-          title="Redo draft change"
+          aria-label={t.draft.redo}
+          title={t.draft.redo}
         >
           <Redo2 size={15} />
         </button>
@@ -62,11 +64,11 @@ export function DraftBar({
           type="button"
           onClick={onReset}
           disabled={changeCount === 0}
-          aria-label="Reset all draft changes"
-          title="Reset all draft changes"
+          aria-label={t.draft.resetAll}
+          title={t.draft.resetAll}
         >
           <RotateCcw size={14} />
-          <span className="max-[520px]:hidden">Reset all</span>
+          <span className="max-[520px]:hidden">{t.draft.resetAllLabel}</span>
         </button>
         <button
           className="inline-flex h-[30px] cursor-pointer items-center justify-center gap-1.5 rounded-[5px] border border-[#245587] bg-action px-[9px] text-[9px] font-[650] text-white enabled:hover:border-[#1d4770] enabled:hover:bg-[#27588f] disabled:cursor-default disabled:opacity-[0.42] max-[520px]:px-2"
@@ -75,7 +77,7 @@ export function DraftBar({
           disabled={changeCount === 0}
         >
           <Eye size={15} />
-          <span>Review</span>
+          <span>{t.draft.review}</span>
         </button>
       </div>
     </aside>

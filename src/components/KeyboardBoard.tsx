@@ -2,6 +2,7 @@ import type { KeymapRecord } from '../domain/types'
 import type { KeyboardLayout } from '../domain/keyboardLayout'
 import { actionLabel, boardActionLabel } from '../domain/formatters'
 import { useLayerWheelNavigation } from '../hooks/useLayerWheelNavigation'
+import { interpolate, useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 interface KeyboardBoardProps {
@@ -29,6 +30,7 @@ export function KeyboardBoard({
   onLayerChange,
   onSelect,
 }: KeyboardBoardProps) {
+  const { t } = useTranslation()
   const assignments = new Map(records.map((record) => [record.position, record]))
   const tkl = layout.width >= 18
 
@@ -46,7 +48,7 @@ export function KeyboardBoard({
       >
         <section
           className="mx-auto w-[min(100%,1040px)] min-w-[700px] flex-none p-0"
-          aria-label={`${layout.name} keyboard layout; use the mouse wheel to switch layers`}
+          aria-label={interpolate(t.keyboard.layoutAria, { name: layout.name })}
         >
           <div
             className={cx(
@@ -64,7 +66,7 @@ export function KeyboardBoard({
           >
             {layout.keys.map((key) => {
               const assignment = assignments.get(key.position)
-              const assignmentText = assignment ? actionLabel(assignment.action) : null
+              const assignmentText = assignment ? actionLabel(assignment.action, t.formatter) : null
               const labelBudget = Math.max(7, Math.round(key.width * 8))
               const densityBudget = Math.max(6, Math.round(key.width * 7))
               const primaryLabel = keymapLoaded
@@ -82,7 +84,7 @@ export function KeyboardBoard({
                 || primaryLabel.toLocaleLowerCase() === normalizedPhysicalLabel
               const showsPhysicalReference = keymapLoaded && !assignmentMatchesPhysical
               const accessibleAssignment = assignmentText
-                ?? (keymapLoaded ? 'No data' : 'Not loaded')
+                ?? (keymapLoaded ? t.keyboard.noData : t.keyboard.notLoaded)
               const compactLabel = key.width <= 1 && key.label.length >= 4
               const densePrimaryLabel = primaryLabel.length > densityBudget * 1.6
               const compactPrimaryLabel = primaryLabel.length > densityBudget
@@ -124,10 +126,10 @@ export function KeyboardBoard({
                     data-selected={selected || undefined}
                     onClick={() => onSelect(key.position)}
                     title={`#${key.position} · ${key.label} · ${accessibleAssignment}${
-                      modifiedPositions?.has(key.position) ? ' · Draft modified' : ''
+                      modifiedPositions?.has(key.position) ? t.keyboard.draftModified : ''
                     }`}
                     aria-label={`${key.label}, position ${key.position}, ${accessibleAssignment}${
-                      modifiedPositions?.has(key.position) ? ', draft modified' : ''
+                      modifiedPositions?.has(key.position) ? t.keyboard.draftModifiedAria : ''
                     }`}
                   >
                     <span className={cx(

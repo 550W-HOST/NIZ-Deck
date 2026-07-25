@@ -6,6 +6,7 @@ import type {
 import { formatHex } from '../domain/formatters'
 import type { CompatibilityReadVerification } from '../device/compatibilityReport'
 import type { NizDeviceSupport } from '../device/nizDeviceModels'
+import { interpolate, useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
 
 const sectionClass = [
@@ -32,6 +33,7 @@ export function DeviceRail({
   capture,
   readVerification,
 }: DeviceRailProps) {
+  const { t } = useTranslation()
   return (
     <aside
       className={cx(
@@ -41,29 +43,29 @@ export function DeviceRail({
     >
       {device && (
         <section className={sectionClass}>
-          <h2 className={sectionHeadingClass}>Device</h2>
+          <h2 className={sectionHeadingClass}>{t.device.device}</h2>
           <dl className="m-0">
             <div className={rowClass}>
-              <dt className={termClass}><Cpu size={14} /> Firmware</dt>
+              <dt className={termClass}><Cpu size={14} /> {t.device.firmware}</dt>
               <dd className={descriptionClass}>{firmware ?? '—'}</dd>
             </div>
             <div className={cx(rowClass, 'mt-[11px]')}>
-              <dt className={termClass}>VID</dt>
+              <dt className={termClass}>{t.device.vid}</dt>
               <dd className={descriptionClass}>{formatHex(device.vendorId)}</dd>
             </div>
             <div className={cx(rowClass, 'mt-[11px]')}>
-              <dt className={termClass}>PID</dt>
+              <dt className={termClass}>{t.device.pid}</dt>
               <dd className={descriptionClass}>{formatHex(device.productId)}</dd>
             </div>
             <div className={cx(rowClass, 'mt-[11px]')}>
-              <dt className={termClass}><ShieldCheck size={14} /> Access</dt>
+              <dt className={termClass}><ShieldCheck size={14} /> {t.device.access}</dt>
               <dd className={descriptionClass} title={support?.reason}>
                 {support?.canWrite
-                  ? 'Read/write'
+                  ? t.device.readWrite
                   : support?.canRead
-                    ? 'Read only'
+                    ? t.device.readOnly
                     : support
-                      ? 'Metadata only'
+                      ? t.device.metadataOnly
                       : '—'}
               </dd>
             </div>
@@ -73,27 +75,27 @@ export function DeviceRail({
 
       {capture && (
         <section className={sectionClass}>
-          <h2 className={sectionHeadingClass}>Capture</h2>
+          <h2 className={sectionHeadingClass}>{t.device.capture}</h2>
           <dl className="m-0">
             <div className={rowClass}>
-              <dt className={termClass}><Database size={14} /> Records</dt>
+              <dt className={termClass}><Database size={14} /> {t.device.records}</dt>
               <dd className={descriptionClass}>{capture.summary.recordCount}</dd>
             </div>
             <div className={cx(rowClass, 'mt-[11px]')}>
-              <dt className={termClass}>Assigned</dt>
+              <dt className={termClass}>{t.device.assigned}</dt>
               <dd className={descriptionClass}>{capture.summary.configuredRecords}</dd>
             </div>
             <div className={cx(rowClass, 'mt-[11px]')}>
-              <dt className={termClass}>Layers</dt>
+              <dt className={termClass}>{t.device.layers}</dt>
               <dd className={descriptionClass}>{Object.keys(capture.summary.byLayer).length}</dd>
             </div>
             {readVerification.attempts > 0 && (
               <div className={cx(rowClass, 'mt-[11px]')}>
-                <dt className={termClass}>Verification</dt>
+                <dt className={termClass}>{t.device.verification}</dt>
                 <dd className={descriptionClass}>
                   {readVerification.consistent === true
-                    ? `${readVerification.attempts} reads match`
-                    : `${readVerification.attempts} read`}
+                    ? interpolate(t.device.readsMatch, { n: readVerification.attempts })
+                    : interpolate(t.device.read, { n: readVerification.attempts })}
                 </dd>
               </div>
             )}

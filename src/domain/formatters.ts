@@ -1,5 +1,21 @@
 import type { NizKeyAction } from './types'
 import { keycodeName } from '../data/nizKeycodes'
+import { interpolate } from '../i18n'
+
+export interface FormatterT {
+  notLoaded: string
+  unassigned: string
+  macro: string
+  unknownAction: string
+  unknown: string
+}
+
+export interface LayerT {
+  base: string
+  rightFn: string
+  leftFn: string
+  layer: string
+}
 
 const BOARD_KEYCODE_LABELS: Readonly<Record<number, string>> = {
   27: 'Bksp',
@@ -41,23 +57,24 @@ const BOARD_KEYCODE_LABELS: Readonly<Record<number, string>> = {
   170: 'BT 3',
 }
 
-export function actionLabel(action: NizKeyAction | undefined): string {
-  if (!action) return 'Not loaded'
-  if (action.kind === 'unset') return 'Unassigned'
+export function actionLabel(action: NizKeyAction | undefined, t?: FormatterT): string {
+  if (!action) return t?.notLoaded ?? 'Not loaded'
+  if (action.kind === 'unset') return t?.unassigned ?? 'Unassigned'
   if (action.kind === 'keys') return action.keycodes.map(keycodeName).join(' + ')
   if (action.kind === 'emulate') return action.keycodes.map(keycodeName).join(' → ')
   if (action.kind === 'macro') {
     const modeLabel = action.repeatMode === 'count' ? `×${action.repeatCount}` : action.repeatMode
+    if (t) return interpolate(t.macro, { mode: modeLabel, count: action.events.length })
     return `Macro (${modeLabel}) · ${action.events.length} events`
   }
-  return 'Unknown action'
+  return t?.unknownAction ?? 'Unknown action'
 }
 
 function boardKeycodeLabel(keycode: number): string {
   return BOARD_KEYCODE_LABELS[keycode] ?? keycodeName(keycode)
 }
 
-export function boardActionLabel(action: NizKeyAction): string {
+export function boardActionLabel(action: NizKeyAction, t?: FormatterT): string {
   if (action.kind === 'unset') return '—'
   if (action.kind === 'keys') {
     return action.keycodes.length > 0
@@ -73,13 +90,14 @@ export function boardActionLabel(action: NizKeyAction): string {
     const prefix = action.repeatMode === 'count' ? `M×${action.repeatCount}` : `M:${action.repeatMode[0]}`
     return `${prefix} ${action.events.length}`
   }
-  return 'Unknown'
+  return t?.unknown ?? 'Unknown'
 }
 
-export function layerName(layer: number): string {
-  if (layer === 1) return 'Base'
-  if (layer === 2) return 'Right Fn'
-  if (layer === 3) return 'Left Fn'
+export function layerName(layer: number, t?: LayerT): string {
+  if (layer === 1) return t?.base ?? 'Base'
+  if (layer === 2) return t?.rightFn ?? 'Right Fn'
+  if (layer === 3) return t?.leftFn ?? 'Left Fn'
+  if (t) return interpolate(t.layer, { n: layer })
   return `Layer ${layer}`
 }
 
