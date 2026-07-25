@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
-import { DeviceRail } from './components/DeviceRail'
+import { DeviceInfoPopover } from './components/DeviceInfoPopover'
 import { DiagnosticsPanel } from './components/DiagnosticsPanel'
 import { DraftBar } from './components/DraftBar'
 import { DraftReviewDialog } from './components/DraftReviewDialog'
@@ -94,7 +94,6 @@ function App() {
   const selectedRecordChanged = Boolean(
     selectedRecord && keymapDraft.present[draftRecordKey(selectedRecord)],
   )
-  const showsDeviceRail = Boolean(niz.device || niz.capture)
   const showsKeyInspector = Boolean(niz.capture)
   const diagnosticAlertCount = niz.logs.filter(
     (entry) => entry.level === 'warn' || entry.level === 'error',
@@ -189,24 +188,16 @@ function App() {
       />
 
       <div className={contentStackClass}>
-        <div className={workspaceClass(showsDeviceRail, showsKeyInspector)}>
-          {showsDeviceRail && (
-            <DeviceRail
-              device={niz.device}
-              support={niz.deviceSupport}
-              firmware={niz.firmware}
-              capture={niz.capture}
-              readVerification={niz.readVerification}
-            />
-          )}
-
+        <div className={workspaceClass(showsKeyInspector)}>
           <main className={keymapWorkspaceClass}>
             <div className={keymapToolbarClass}>
-              <div className="min-w-[150px]">
-                <h1 className="m-0 text-[17px] font-bold text-ink">
-                  {niz.device?.productName ?? t.app.title}
-                </h1>
-              </div>
+              <DeviceInfoPopover
+                device={niz.device}
+                support={niz.deviceSupport}
+                firmware={niz.firmware}
+                capture={niz.capture}
+                readVerification={niz.readVerification}
+              />
               <div className={keymapToolbarActionsClass}>
                 <LayerTabs
                   layers={layers}

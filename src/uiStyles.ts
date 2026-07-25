@@ -15,27 +15,8 @@ export function appShellClass(hasDraft: boolean): string {
 
 export const contentStackClass = 'flex min-h-0 min-w-0 flex-col'
 
-export function workspaceClass(
-  showsDeviceRail: boolean,
-  showsInspector: boolean,
-): string {
+export function workspaceClass(showsInspector: boolean): string {
   const base = 'grid min-h-0 flex-1 min-[901px]:overflow-hidden max-[900px]:grid-cols-[minmax(0,1fr)]'
-
-  if (showsDeviceRail && showsInspector) {
-    return cx(
-      base,
-      'grid-cols-[218px_minmax(0,1fr)_300px] max-[1100px]:grid-cols-[190px_minmax(0,1fr)_270px]',
-      'max-[900px]:grid-rows-[auto_minmax(540px,1fr)_auto] max-[700px]:grid-rows-[minmax(520px,1fr)_auto]',
-    )
-  }
-
-  if (showsDeviceRail) {
-    return cx(
-      base,
-      'grid-cols-[218px_minmax(0,1fr)] max-[1100px]:grid-cols-[190px_minmax(0,1fr)]',
-      'max-[900px]:grid-rows-[auto_minmax(540px,1fr)] max-[700px]:grid-rows-[minmax(520px,1fr)]',
-    )
-  }
 
   if (showsInspector) {
     return cx(

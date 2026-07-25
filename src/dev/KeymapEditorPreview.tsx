@@ -1,6 +1,6 @@
 import { useMemo, useReducer, useState } from 'react'
 import { AppHeader } from '../components/AppHeader'
-import { DeviceRail } from '../components/DeviceRail'
+import { DeviceInfoPopover } from '../components/DeviceInfoPopover'
 import { DraftBar } from '../components/DraftBar'
 import { DraftReviewDialog } from '../components/DraftReviewDialog'
 import { KeyboardBoard } from '../components/KeyboardBoard'
@@ -174,22 +174,16 @@ export function KeymapEditorPreview() {
       />
 
       <div className={contentStackClass}>
-        <div className={workspaceClass(true, true)}>
-          <DeviceRail
-            device={PREVIEW_DEVICE}
-            support={getNizDeviceSupport(PREVIEW_DEVICE, 68)}
-            firmware={PREVIEW_CAPTURE.firmware}
-            capture={PREVIEW_CAPTURE}
-            readVerification={{ attempts: 1, consistent: null }}
-          />
-
+        <div className={workspaceClass(true)}>
           <main className={keymapWorkspaceClass}>
             <div className={keymapToolbarClass}>
-              <div className="min-w-[150px]">
-                <h1 className="m-0 text-[17px] font-bold text-ink">
-                  {PREVIEW_DEVICE.productName}
-                </h1>
-              </div>
+              <DeviceInfoPopover
+                device={PREVIEW_DEVICE}
+                support={getNizDeviceSupport(PREVIEW_DEVICE, 68)}
+                firmware={PREVIEW_CAPTURE.firmware}
+                capture={PREVIEW_CAPTURE}
+                readVerification={{ attempts: 1, consistent: null }}
+              />
               <div className={keymapToolbarActionsClass}>
                 <LayerTabs
                   layers={[1, 2, 3]}
