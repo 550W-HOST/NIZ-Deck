@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { KeymapCapture, NizDeviceInfo } from '../domain/types'
+import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import {
   NIZ_COMMAND,
   packetType,
@@ -217,6 +218,68 @@ describe('NizDeviceClient', () => {
     await client.connect('compatibility')
 
     await expect(client.readVersion()).rejects.toThrow('no protocol command was sent')
+    expect(transport.sentReports).toHaveLength(0)
+
+    await client.disconnect()
+    client.dispose()
+  })
+
+  it('writes an edited keymap by merging draft changes into the capture', async () => {
+    const transport = new FakeTransport()
+    const client = new NizDeviceClient(transport)
+    await client.connect()
+    await client.readVersion()
+    transport.sentReports.length = 0
+
+    const capture = completeCapture()
+    const changes: DraftAssignmentChange[] = [{
+      layer: 1,
+      position: 1,
+      original: { kind: 'keys', keycodes: [1] },
+      assignment: { kind: 'keys', keycodes: [0x04, 0x05] },
+    }]
+
+    const merged = await client.writeEditedKeymap(capture, changes)
+
+    expect(transport.sentReports).toHaveLength(206)
+    expect(packetType(transport.sentReports[0]!)).toBe(NIZ_COMMAND.WRITE_KEYMAP)
+
+    const editedRecord = merged.records.find(
+      (r) => r.layer === 1 && r.position === 1,
+    )!
+    expect(editedRecord.action).toEqual({ kind: 'keys', keycodes: [0x04, 0x05] })
+
+    const sentDataReports = transport.sentReports.slice(1, -1)
+    const sentEditedRecord = sentDataReports.find(
+      (report) => report[2] === 1 && report[3] === 1,
+    )!
+    expect(sentEditedRecord[5]).toBe(2)
+    expect(sentEditedRecord[6]).toBe(0x04)
+    expect(sentEditedRecord[7]).toBe(0x05)
+
+    await client.disconnect()
+    client.dispose()
+  })
+
+  it('blocks edited keymap writes to read-only devices', async () => {
+    const transport = new FakeTransport(deviceInfo84, firmware84)
+    const client = new NizDeviceClient(transport)
+    await client.connect()
+    await client.readVersion()
+    transport.sentReports.length = 0
+
+    const changes: DraftAssignmentChange[] = [{
+      layer: 1,
+      position: 1,
+      original: { kind: 'keys', keycodes: [1] },
+      assignment: { kind: 'keys', keycodes: [2] },
+    }]
+
+    await expect(client.writeEditedKeymap(
+      completeCapture(84, deviceInfo84, firmware84),
+      changes,
+    )).rejects.toThrow('hardware-verified write profile')
+
     expect(transport.sentReports).toHaveLength(0)
 
     await client.disconnect()

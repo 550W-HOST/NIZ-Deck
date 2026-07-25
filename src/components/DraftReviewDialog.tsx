@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ArrowRight, ClipboardCheck, RotateCcw, ShieldAlert, X } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, RotateCcw, ShieldAlert, Upload, X } from 'lucide-react'
 import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import type { KeyboardLayout } from '../domain/keyboardLayout'
 import { actionLabel, layerName } from '../domain/formatters'
@@ -9,6 +9,7 @@ import {
   dialogBackdropClass,
   dialogButtonClass,
   dialogCloseButtonClass,
+  dialogDangerButtonClass,
   dialogFooterClass,
   dialogHeaderClass,
   dialogHeaderTitleClass,
@@ -20,16 +21,20 @@ interface DraftReviewDialogProps {
   open: boolean
   changes: readonly DraftAssignmentChange[]
   layout: KeyboardLayout
+  canWrite: boolean
   onClose(): void
   onReset(): void
+  onWriteToDevice?(): void
 }
 
 export function DraftReviewDialog({
   open,
   changes,
   layout,
+  canWrite,
   onClose,
   onReset,
+  onWriteToDevice,
 }: DraftReviewDialogProps) {
   useEffect(() => {
     if (!open) return undefined
@@ -137,6 +142,19 @@ export function DraftReviewDialog({
           >
             Continue editing
           </button>
+          {canWrite && onWriteToDevice && (
+            <button
+              className={dialogDangerButtonClass}
+              type="button"
+              onClick={() => {
+                onClose()
+                onWriteToDevice()
+              }}
+            >
+              <Upload size={14} />
+              Write to device
+            </button>
+          )}
         </footer>
       </section>
     </div>

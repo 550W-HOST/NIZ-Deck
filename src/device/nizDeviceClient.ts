@@ -12,6 +12,7 @@ import type {
   NizDeviceInfo,
   ReadProgress,
 } from '../domain/types'
+import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import type { DiagnosticLogger } from '../domain/diagnostics'
 import {
   NIZ_COMMAND,
@@ -23,6 +24,7 @@ import {
 } from '../protocol/nizProtocol'
 import {
   encodeKeymapCommit,
+  mergeDraftChangesIntoCapture,
   validateCompleteKeymapCapture,
 } from './keymapWriteGuard'
 import { getNizDeviceSupport } from './nizDeviceModels'
@@ -288,6 +290,16 @@ export class NizDeviceClient implements NizDeviceReader, NizDeviceWriter {
       }
       throw error
     }
+  }
+
+  async writeEditedKeymap(
+    capture: KeymapCapture,
+    changes: readonly DraftAssignmentChange[],
+    onProgress?: (progress: KeymapWriteProgress) => void,
+  ): Promise<KeymapCapture> {
+    const merged = mergeDraftChangesIntoCapture(capture, changes)
+    await this.writeKeymap(merged, onProgress)
+    return merged
   }
 
   private createCollector<T>(

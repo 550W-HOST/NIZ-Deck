@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { KeymapCapture, KeymapRecord, NizDeviceInfo } from '../domain/types'
+import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import {
   NIZ_COMMAND,
   parseKeymapRecord,
@@ -8,6 +9,7 @@ import {
 import {
   compareCompleteKeymapCaptures,
   encodeKeymapCommit,
+  mergeDraftChangesIntoCapture,
   validateCompleteKeymapCapture,
 } from './keymapWriteGuard'
 
@@ -155,5 +157,126 @@ describe('complete keymap write guard', () => {
       expected: expected.records[70]!.raw[6],
       actual: changed.records[70]!.raw[6],
     }])
+  })
+})
+
+describe('mergeDraftChangesIntoCapture', () => {
+  it('returns the original capture when there are no changes', () => {
+    const capture = makeCapture()
+    const merged = mergeDraftChangesIntoCapture(capture, [])
+    expect(merged).toBe(capture)
+  })
+
+  it('encodes edited actions into records while preserving untouched records', () => {
+    const capture = makeCapture()
+    const originalRecord = capture.records[0]!
+    const changes: DraftAssignmentChange[] = [{
+      layer: 1,
+      position: 1,
+      original: originalRecord.action,
+      assignment: { kind: 'keys', keycodes: [0x04, 0x05] },
+    }]
+
+    const merged = mergeDraftChangesIntoCapture(capture, changes)
+
+    expect(merged.records).toHaveLength(capture.records.length)
+    const editedRecord = merged.records.find(
+      (r) => r.layer === 1 && r.position === 1,
+    )!
+    expect(editedRecord.action).toEqual({ kind: 'keys', keycodes: [0x04, 0x05] })
+    expect(editedRecord.raw[1]).toBe(NIZ_COMMAND.KEY_DATA)
+    expect(editedRecord.raw[2]).toBe(1)
+    expect(editedRecord.raw[3]).toBe(1)
+    expect(editedRecord.raw[5]).toBe(2)
+    expect(editedRecord.raw[6]).toBe(0x04)
+    expect(editedRecord.raw[7]).toBe(0x05)
+
+    const untouched = merged.records.find(
+      (r) => r.layer === 1 && r.position === 2,
+    )!
+    const originalUntouched = capture.records.find(
+      (r) => r.layer === 1 && r.position === 2,
+    )!
+    expect(untouched.raw).toEqual(originalUntouched.raw)
+  })
+
+  it('produces a capture that passes full validation', () => {
+    const capture = makeCapture()
+    const changes: DraftAssignmentChange[] = [
+      {
+        layer: 1,
+        position: 5,
+        original: { kind: 'keys', keycodes: [10] },
+        assignment: { kind: 'keys', keycodes: [20, 30] },
+      },
+      {
+        layer: 2,
+        position: 10,
+        original: { kind: 'keys', keycodes: [40] },
+        assignment: { kind: 'unset' },
+      },
+    ]
+
+    const merged = mergeDraftChangesIntoCapture(capture, changes)
+    const validated = validateCompleteKeymapCapture(merged)
+    expect(validated).toHaveLength(204)
+  })
+
+  it('handles emulate and macro action changes', () => {
+    const capture = makeCapture()
+    const changes: DraftAssignmentChange[] = [
+      {
+        layer: 1,
+        position: 1,
+        original: { kind: 'keys', keycodes: [1] },
+        assignment: { kind: 'emulate', delayMs: 100, keycodes: [0x04] },
+      },
+      {
+        layer: 1,
+        position: 2,
+        original: { kind: 'keys', keycodes: [2] },
+        assignment: {
+          kind: 'macro',
+          repeatMode: 'count',
+          repeatCount: 1,
+          recordedDelay: false,
+          automaticDelayMs: 0,
+          events: [{ keycode: 0x04 }, { keycode: 0x05 }],
+        },
+      },
+    ]
+
+    const merged = mergeDraftChangesIntoCapture(capture, changes)
+    const emulateRecord = merged.records.find(
+      (r) => r.layer === 1 && r.position === 1,
+    )!
+    expect(emulateRecord.action).toEqual({
+      kind: 'emulate',
+      delayMs: 100,
+      keycodes: [0x04],
+    })
+
+    const macroRecord = merged.records.find(
+      (r) => r.layer === 1 && r.position === 2,
+    )!
+    expect(macroRecord.action).toMatchObject({
+      kind: 'macro',
+      repeatMode: 'count',
+      events: [{ keycode: 0x04 }, { keycode: 0x05 }],
+    })
+  })
+
+  it('updates summary to reflect edited actions', () => {
+    const capture = makeCapture()
+    const changes: DraftAssignmentChange[] = [{
+      layer: 1,
+      position: 1,
+      original: capture.records[0]!.action,
+      assignment: { kind: 'unset' },
+    }]
+
+    const merged = mergeDraftChangesIntoCapture(capture, changes)
+    expect(merged.summary.byAction.unset).toBe(capture.summary.byAction.unset + 1)
+    expect(merged.summary.byAction.keys).toBe(capture.summary.byAction.keys - 1)
   })
 })

@@ -29,6 +29,7 @@ describe('keymap draft controls', () => {
       <DraftReviewDialog
         open
         layout={NIZ_68_LAYOUT}
+        canWrite={false}
         changes={[{
           layer: 1,
           position: 1,
