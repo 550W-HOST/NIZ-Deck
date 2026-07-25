@@ -13,6 +13,11 @@ import zh from './zh'
 
 export type Locale = 'en' | 'zh'
 
+export const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'zh', label: '中文' },
+]
+
 const LOCALES: Record<Locale, TranslationKey> = { en, zh }
 const STORAGE_KEY = 'niz-deck-locale'
 

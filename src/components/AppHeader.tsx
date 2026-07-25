@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   Download,
   FileDown,
   Keyboard,
@@ -11,7 +12,8 @@ import {
   Usb,
 } from 'lucide-react'
 import type { DeviceStatus, NizDeviceInfo } from '../domain/types'
-import { useTranslation } from '../i18n'
+import { LOCALE_OPTIONS, useTranslation } from '../i18n'
+import type { Locale } from '../i18n'
 import {
   cx,
   iconButtonClass,
@@ -84,16 +86,26 @@ export function AppHeader({
       </div>
 
       <div className="flex min-w-0 items-center justify-self-end gap-[7px]">
-        <button
-          className={iconButtonClass}
-          type="button"
-          onClick={() => setLocale(locale === 'en' ? 'zh' : 'en')}
-          aria-label={t.language.switch}
-          title={t.language.switch}
-          data-locale={locale}
-        >
-          <Languages size={17} />
-        </button>
+        <label className="relative flex h-[34px] items-center gap-[5px] rounded-md border border-line-strong bg-surface py-0 pr-2 pl-[9px] text-[#555e57] focus-within:border-action focus-within:ring-2 focus-within:ring-[rgba(45,99,162,0.14)]">
+          <Languages size={14} aria-hidden="true" />
+          <span className="sr-only">{t.language.switch}</span>
+          <select
+            className="min-w-0 cursor-pointer appearance-none border-0 bg-transparent py-0 pr-[17px] pl-0 text-[10px] font-[650] text-ink outline-0"
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as Locale)}
+            aria-label={t.language.switch}
+            data-locale={locale}
+          >
+            {LOCALE_OPTIONS.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-[7px]"
+            size={13}
+            aria-hidden="true"
+          />
+        </label>
         <button
           className={cx(iconButtonClass, 'relative')}
           type="button"
