@@ -10,7 +10,6 @@ import {
 import type { KeymapRecord, NizKeyAction } from '../domain/types'
 import type { PhysicalKey } from '../domain/keyboardLayout'
 import { actionLabel, formatHex, layerName } from '../domain/formatters'
-import { keycodeName } from '../data/nizKeycodes'
 import { KeyActionPicker } from './KeyActionPicker'
 import { useTranslation } from '../i18n'
 import { cx } from '../uiStyles'
@@ -33,46 +32,24 @@ interface KeyInspectorProps {
 
 function ActionDetails({ action }: { action: NizKeyAction }) {
   const { t } = useTranslation()
-  if (action.kind === 'unset') return null
 
-  if (action.kind === 'keys' || action.kind === 'emulate') {
+  if (action.kind === 'emulate') {
     return (
-      <div className="mt-[10px] flex flex-wrap items-center gap-1.5">
-        {action.keycodes.map((keycode, index) => (
-          <span
-            className="inline-flex min-h-6 items-center rounded-[4px] border border-[#bcc2bc] border-b-2 bg-[#f8f9f7] px-[7px] text-[10px] font-[650] text-[#343934]"
-            key={`${keycode}-${index}`}
-          >
-            {keycodeName(keycode)}
-          </span>
-        ))}
-        {action.kind === 'emulate' && (
-          <span className="text-[10px] text-ink-faint">{action.delayMs} ms</span>
-        )}
-      </div>
+      <p className="mt-[6px] mb-0 text-[10px] text-ink-faint">{action.delayMs} ms</p>
     )
   }
 
   if (action.kind === 'macro') {
     return (
-      <dl className="mt-[10px] mb-0">
-        <div className={propertyRowClass}>
-          <dt className={propertyTermClass}>{t.inspector.mode}</dt>
-          <dd className={propertyDescriptionClass}>{action.repeatMode}</dd>
-        </div>
-        <div className={cx(propertyRowClass, 'mt-[10px]')}>
-          <dt className={propertyTermClass}>{t.inspector.events}</dt>
-          <dd className={propertyDescriptionClass}>{action.events.length}</dd>
-        </div>
-        <div className={cx(propertyRowClass, 'mt-[10px]')}>
-          <dt className={propertyTermClass}>{t.inspector.delay}</dt>
-          <dd className={propertyDescriptionClass}>{action.automaticDelayMs} ms</dd>
-        </div>
-      </dl>
+      <p className="mt-[6px] mb-0 text-[10px] text-ink-faint">{t.inspector.delay}: {action.automaticDelayMs} ms</p>
     )
   }
 
-  return <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">{action.data.length}{t.inspector.rawBytes}</p>
+  if (action.kind === 'unknown') {
+    return <p className="mt-[9px] mb-0 text-[10px] text-ink-faint">{action.data.length}{t.inspector.rawBytes}</p>
+  }
+
+  return null
 }
 
 export function KeyInspector({
@@ -182,10 +159,6 @@ export function KeyInspector({
             <div className={propertyRowClass}>
               <dt className={propertyTermClass}>{t.inspector.position}</dt>
               <dd className={propertyDescriptionClass}>#{physicalKey?.position ?? '—'}</dd>
-            </div>
-            <div className={cx(propertyRowClass, 'mt-[10px]')}>
-              <dt className={propertyTermClass}>{t.inspector.layer}</dt>
-              <dd className={propertyDescriptionClass}>{layerName(activeLayer, t.layers)}</dd>
             </div>
             <div className={cx(propertyRowClass, 'mt-[10px]')}>
               <dt className={propertyTermClass}>{t.inspector.function}</dt>
