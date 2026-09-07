@@ -2,11 +2,15 @@ import type { NizDeviceInfo } from '../domain/types'
 
 export const NIZ_VENDOR_ID = 0x0483
 export const NIZ_68_PRO_PRODUCT_ID = 0x5532
+// 68 Pro family PIDs (VID 0483): S / S-BT / RGB-BT variants share the
+// same keymap protocol and companion light + trigger blocks.
+export const NIZ_68_PRO_PRODUCT_IDS = [0x5432, 0x5532, 0x5632, 0x5732] as const
+export type Niz68ProProductId = (typeof NIZ_68_PRO_PRODUCT_IDS)[number]
 export const NIZ_84_EC_PRODUCT_ID = 0x5129
 export const NIZ_87_PRODUCT_ID = 0x5131
 export const NIZ_66_PRODUCT_ID = 0x512a
 
-export const NIZ_SUPPORTED_KEY_COUNTS = [68, 84, 87] as const
+export const NIZ_SUPPORTED_KEY_COUNTS = [68, 82, 84, 87, 99, 104, 108] as const
 export type NizSupportedKeyCount = (typeof NIZ_SUPPORTED_KEY_COUNTS)[number]
 
 export type NizDeviceVerification =
@@ -36,6 +40,10 @@ export function isKnownNiz66Device(
   return device?.vendorId === NIZ_VENDOR_ID && device.productId === NIZ_66_PRODUCT_ID
 }
 
+export function isNiz68ProFamilyId(productId: number): boolean {
+  return (NIZ_68_PRO_PRODUCT_IDS as readonly number[]).includes(productId)
+}
+
 export function detectNizDeviceKeyCount(
   device: NizDeviceInfo | null | undefined,
 ): NizSupportedKeyCount | null {
@@ -49,14 +57,18 @@ export function detectNizDeviceKeyCount(
   if (device.vendorId === NIZ_VENDOR_ID && device.productId === NIZ_87_PRODUCT_ID) {
     return 87
   }
-  if (device.vendorId === NIZ_VENDOR_ID && device.productId === NIZ_68_PRO_PRODUCT_ID) {
+  if (device.vendorId === NIZ_VENDOR_ID && isNiz68ProFamilyId(device.productId)) {
     return 68
   }
 
   const productName = device.productName.trim().toLowerCase()
+  if (/x\s*108|(?:^|[^0-9])108(?:[^0-9]|$)/i.test(productName)) return 108
+  if (/s\s*104|(?:^|[^0-9])104(?:[^0-9]|$)/i.test(productName)) return 104
+  if (/x\s*99|(?:^|[^0-9])99(?:[^0-9]|$)/i.test(productName)) return 99
   if (/(?:^|[^0-9])x?87(?:ec)?(?:[^0-9]|$)/i.test(productName)) return 87
-  if (/(?:^|[^0-9])84(?:ec)?(?:[^0-9]|$)/i.test(productName)) return 84
-  if (/(?:^|[^0-9])68\s*pro(?:[^0-9]|$)/i.test(productName)) return 68
+  if (/mini\s*84|(?:^|[^0-9])84(?:ec)?(?:[^0-9]|$)/i.test(productName)) return 84
+  if (/micro\s*82|82\s*pro|(?:^|[^0-9])82(?:[^0-9]|$)/i.test(productName)) return 82
+  if (/atom\s*68|(?:^|[^0-9])68\s*pro(?:[^0-9]|$)/i.test(productName)) return 68
 
   return null
 }
@@ -107,7 +119,7 @@ export function getNizDeviceSupport(
     return metadataOnlySupport('No compatible HID programming collection was found', keyCount)
   }
 
-  if (device.productId === NIZ_68_PRO_PRODUCT_ID) {
+  if (device.vendorId === NIZ_VENDOR_ID && isNiz68ProFamilyId(device.productId)) {
     return {
       profileId: 'niz-68-pro',
       label: '68 Pro verified',
@@ -115,7 +127,7 @@ export function getNizDeviceSupport(
       keyCount: 68,
       canRead: true,
       canWrite: true,
-      reason: 'The connected VID, PID, and HID collection match the verified 68 Pro profile',
+      reason: 'The connected VID, PID, and HID collection match the verified 68 Pro family (5432/5532/5632/5732)',
     }
   }
 

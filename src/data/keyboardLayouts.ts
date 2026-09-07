@@ -7,7 +7,9 @@ import type {
 import {
   detectNizDeviceKeyCount,
   isKnownNiz66Device,
+  isSupportedNizKeyCount,
 } from '../device/nizDeviceModels'
+import { genericKeyboardLayout } from './genericLayout'
 import { NIZ_68_LAYOUT } from './layout68'
 import { NIZ_84_LAYOUT } from './layout84'
 import { NIZ_87_LAYOUT } from './layout87'
@@ -19,7 +21,21 @@ export const KEYBOARD_LAYOUTS: readonly KeyboardLayout[] = [
 ]
 
 function findLayout(id: string): KeyboardLayout | undefined {
-  return KEYBOARD_LAYOUTS.find((layout) => layout.id === id)
+  const physical = KEYBOARD_LAYOUTS.find((layout) => layout.id === id)
+  if (physical) return physical
+  const genericMatch = /^generic-(\d+)$/.exec(id)
+  if (genericMatch) {
+    const keyCount = Number(genericMatch[1])
+    if (isSupportedNizKeyCount(keyCount)) return genericKeyboardLayout(keyCount) ?? undefined
+  }
+  return undefined
+}
+
+function layoutForKeyCount(keyCount: number): KeyboardLayout | null {
+  const physical = KEYBOARD_LAYOUTS.find((layout) => layout.keyCount === keyCount)
+  if (physical) return physical
+  if (isSupportedNizKeyCount(keyCount)) return genericKeyboardLayout(keyCount)
+  return null
 }
 
 export function detectKeyboardLayout({
@@ -30,15 +46,14 @@ export function detectKeyboardLayout({
 
   const deviceKeyCount = detectNizDeviceKeyCount(device)
   if (deviceKeyCount) {
-    const layout = KEYBOARD_LAYOUTS.find(({ keyCount }) => keyCount === deviceKeyCount)
+    const layout = layoutForKeyCount(deviceKeyCount)
     if (layout) return { layout, source: 'device' }
   }
 
-  const capturedLayout = KEYBOARD_LAYOUTS.find(
-    ({ keyCount }) => keyCount === capture?.summary.maxPosition,
-  )
-  if (capturedLayout) {
-    return { layout: capturedLayout, source: 'capture' }
+  const capturedKeyCount = capture?.summary.maxPosition
+  if (capturedKeyCount !== undefined) {
+    const capturedLayout = layoutForKeyCount(capturedKeyCount)
+    if (capturedLayout) return { layout: capturedLayout, source: 'capture' }
   }
 
   return null

@@ -66,6 +66,12 @@ export interface KeymapCapture {
   otherReports: number[][]
 }
 
+export interface NizCompanionBlocks {
+  light: number[] | null
+  trigger: number[] | null
+  track: number[] | null
+}
+
 export interface ReadProgress {
   records: number
 }

@@ -14,6 +14,7 @@ import {
   summarizeKeymap,
 } from '../protocol/nizProtocol'
 import {
+  NIZ_SUPPORTED_KEY_COUNTS,
   detectNizDeviceKeyCount,
   isKnownNiz66Device,
   isSupportedNizKeyCount,
@@ -40,7 +41,7 @@ function captureKeyCount(capture: KeymapCapture): number {
   }
 
   if (!isSupportedNizKeyCount(capture.summary.maxPosition)) {
-    throw new Error('Expected a supported 68-, 84-, or 87-key capture')
+    throw new Error(`Expected a supported ${NIZ_SUPPORTED_KEY_COUNTS.join('-, ')}-key capture`)
   }
   return capture.summary.maxPosition
 }

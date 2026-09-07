@@ -1,4 +1,4 @@
-import type { KeymapCapture, NizDeviceInfo } from '../domain/types'
+import type { KeymapCapture, NizCompanionBlocks, NizDeviceInfo } from '../domain/types'
 import type { NizDeviceSupport } from './nizDeviceModels'
 
 export interface CompatibilityReadVerification {
@@ -25,6 +25,12 @@ export interface NizCompatibilityReport {
       packetTypes: Record<string, number>
       otherReportCount: number
       rawReportsSha256: string | null
+    }
+    companion: null | {
+      lightBytes: number
+      triggerBytes: number
+      trackBytes: number
+      sha256: string | null
     }
   }
   privacy: {
@@ -77,6 +83,7 @@ export async function buildCompatibilityReport({
   support,
   capture,
   verification,
+  companion = null,
   generatedAt = new Date().toISOString(),
 }: {
   device: NizDeviceInfo
@@ -84,6 +91,7 @@ export async function buildCompatibilityReport({
   support: NizDeviceSupport
   capture: KeymapCapture | null
   verification: CompatibilityReadVerification
+  companion?: NizCompanionBlocks | null
   generatedAt?: string
 }): Promise<NizCompatibilityReport> {
   const captureReport = capture === null ? null : {
@@ -97,6 +105,20 @@ export async function buildCompatibilityReport({
     rawReportsSha256: await hashReports(capture.rawReports),
   }
 
+  const companionBlocks = companion?.light ?? companion?.trigger ?? companion?.track
+    ? [
+        ...(companion?.light ? [companion.light] : []),
+        ...(companion?.trigger ? [companion.trigger] : []),
+        ...(companion?.track ? [companion.track] : []),
+      ]
+    : []
+  const companionReport = companion === null ? null : {
+    lightBytes: companion?.light?.length ?? 0,
+    triggerBytes: companion?.trigger?.length ?? 0,
+    trackBytes: companion?.track?.length ?? 0,
+    sha256: companionBlocks.length > 0 ? await hashReports(companionBlocks) : null,
+  }
+
   return {
     schema: 'niz-deck-compatibility-report',
     schemaVersion: 1,
@@ -108,10 +130,11 @@ export async function buildCompatibilityReport({
       readAttempts: verification.attempts,
       consistent: verification.consistent,
       capture: captureReport,
+      companion: companionReport,
     },
     privacy: {
       redacted: true,
-      omittedFields: ['keycodes', 'macro events', 'raw keymap reports'],
+      omittedFields: ['keycodes', 'macro events', 'raw keymap reports', 'companion raw blocks'],
     },
   }
 }

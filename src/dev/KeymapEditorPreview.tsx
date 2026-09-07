@@ -181,6 +181,7 @@ export function KeymapEditorPreview() {
                 support={getNizDeviceSupport(PREVIEW_DEVICE, 68)}
                 firmware={PREVIEW_CAPTURE.firmware}
                 capture={PREVIEW_CAPTURE}
+                companion={null}
                 readVerification={{ attempts: 1, consistent: null }}
               />
               <div className={keymapToolbarActionsClass}>

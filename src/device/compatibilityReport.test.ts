@@ -75,6 +75,28 @@ describe('compatibility report', () => {
     expect(json).not.toContain('"events":[')
   })
 
+  it('summarizes companion blocks by length and hash without raw bytes', async () => {
+    const support = getNizDeviceSupport(device, 87)!
+    const report = await buildCompatibilityReport({
+      device,
+      firmware: 'test-firmware',
+      support,
+      capture: capture(),
+      verification: { attempts: 2, consistent: true },
+      companion: { light: [1, 2, 3], trigger: null, track: [4, 5] },
+      generatedAt: '2026-07-17T01:00:00.000Z',
+    })
+    const json = JSON.stringify(report)
+
+    expect(report.probe.companion).toMatchObject({
+      lightBytes: 3,
+      triggerBytes: 0,
+      trackBytes: 2,
+    })
+    expect(report.probe.companion?.sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(json).not.toContain('"light":[1,2,3]')
+  })
+
   it('can report a metadata-only selection without sending a probe', async () => {
     const unknownDevice = { ...device, productName: 'STM32 bootloader' }
     const support = getNizDeviceSupport(unknownDevice)!
@@ -90,6 +112,7 @@ describe('compatibility report', () => {
       readAttempts: 0,
       consistent: null,
       capture: null,
+      companion: null,
     })
     expect(report.privacy.redacted).toBe(true)
   })

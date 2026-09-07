@@ -16,9 +16,14 @@ import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import type { DiagnosticLogger } from '../domain/diagnostics'
 import {
   NIZ_COMMAND,
+  NIZ_LIGHT_BLOCK_LENGTH,
+  NIZ_TRACK_BLOCK_LENGTH,
+  NIZ_TRIGGER_BLOCK_LENGTH,
   decodeVersion,
   encodeCommand,
+  encodeDrtRequest,
   packetType,
+  parseDrtDataChunk,
   parseKeymapRecord,
   summarizeKeymap,
 } from '../protocol/nizProtocol'
@@ -197,6 +202,77 @@ export class NizDeviceClient implements NizDeviceReader, NizDeviceWriter {
     )
 
     return this.sendAndCollect(NIZ_COMMAND.READ_KEYMAP, collector)
+  }
+
+  async readLightBlock(): Promise<number[]> {
+    return this.readChunkedBlock(
+      NIZ_COMMAND.LIGHT_READ,
+      NIZ_COMMAND.LIGHT_DATA,
+      NIZ_COMMAND.LIGHT_END,
+      NIZ_LIGHT_BLOCK_LENGTH,
+      'Light block',
+    )
+  }
+
+  async readTriggerBlock(): Promise<number[]> {
+    return this.readChunkedBlock(
+      NIZ_COMMAND.TRIGGER_READ,
+      NIZ_COMMAND.TRIGGER_DATA,
+      NIZ_COMMAND.TRIGGER_END,
+      NIZ_TRIGGER_BLOCK_LENGTH,
+      'Trigger block',
+    )
+  }
+
+  async readTrackBlock(): Promise<number[]> {
+    return this.readChunkedBlock(
+      NIZ_COMMAND.TRACK_READ,
+      NIZ_COMMAND.TRACK_READ,
+      NIZ_COMMAND.LIGHT_END,
+      NIZ_TRACK_BLOCK_LENGTH,
+      'Track block',
+    )
+  }
+
+  private async readChunkedBlock(
+    requestCommand: number,
+    dataCommand: number,
+    endCommand: number,
+    expectedLength: number,
+    label: string,
+  ): Promise<number[]> {
+    this.assertReadableDevice()
+    this.logger({ level: 'info', scope: 'protocol', message: `Reading ${label.toLowerCase()}` })
+    const chunks: number[] = []
+    const collector = this.createCollector<number[]>(
+      `${label} read`,
+      8_000,
+      (report, finish) => {
+        const type = packetType(report.bytes)
+        if (type === dataCommand) {
+          chunks.push(...parseDrtDataChunk(report.bytes).data)
+          return
+        }
+        if (type === endCommand) {
+          this.logger({
+            level: 'success',
+            scope: 'protocol',
+            message: `${label} data-end received`,
+            data: { bytes: chunks.length, expectedLength },
+          })
+          finish(chunks.slice(0, expectedLength))
+        }
+      },
+    )
+    try {
+      await this.transport.send(encodeDrtRequest(requestCommand))
+      return await collector.promise
+    } catch (error) {
+      const failure = error instanceof Error ? error : new Error(String(error))
+      collector.cancel(failure)
+      await collector.promise.catch(() => undefined)
+      throw failure
+    }
   }
 
   async writeKeymap(

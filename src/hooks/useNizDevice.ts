@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   DeviceStatus,
   KeymapCapture,
+  NizCompanionBlocks,
   NizDeviceInfo,
 } from '../domain/types'
 import type { DraftAssignmentChange } from '../domain/keymapDraft'
@@ -34,6 +35,7 @@ export interface NizDeviceState {
   deviceSupport: NizDeviceSupport | null
   firmware: string | null
   capture: KeymapCapture | null
+  companion: NizCompanionBlocks | null
   readVerification: CompatibilityReadVerification
   progressRecords: number
   progressTotal: number
@@ -84,6 +86,7 @@ export function useNizDevice(): NizDeviceState {
   const [deviceSupport, setDeviceSupport] = useState<NizDeviceSupport | null>(null)
   const [firmware, setFirmware] = useState<string | null>(null)
   const [capture, setCapture] = useState<KeymapCapture | null>(null)
+  const [companion, setCompanion] = useState<NizCompanionBlocks | null>(null)
   const [readVerification, setReadVerification] = useState<CompatibilityReadVerification>({
     attempts: 0,
     consistent: null,
@@ -160,9 +163,35 @@ export function useNizDevice(): NizDeviceState {
       })
     }
 
-    setDeviceSupport(getNizDeviceSupport(currentDevice, nextCapture.summary.maxPosition))
+    const finalSupport = getNizDeviceSupport(currentDevice, nextCapture.summary.maxPosition)
+    setDeviceSupport(finalSupport)
     setCapture(nextCapture)
     setReadVerification(nextVerification)
+    if (finalSupport?.profileId === 'niz-68-pro') {
+      const nextCompanion: NizCompanionBlocks = { light: null, trigger: null, track: null }
+      try {
+        nextCompanion.trigger = await client.readTriggerBlock()
+      } catch (cause) {
+        logger({ level: 'warn', scope: 'protocol', message: 'Trigger block read skipped', data: errorDetails(cause) })
+      }
+      try {
+        nextCompanion.light = await client.readLightBlock()
+      } catch (cause) {
+        logger({ level: 'warn', scope: 'protocol', message: 'Light block read skipped', data: errorDetails(cause) })
+      }
+      try {
+        nextCompanion.track = await client.readTrackBlock()
+      } catch (cause) {
+        logger({ level: 'warn', scope: 'protocol', message: 'Track block read skipped', data: errorDetails(cause) })
+      }
+      if (nextCompanion.light ?? nextCompanion.trigger ?? nextCompanion.track) {
+        setCompanion(nextCompanion)
+      } else {
+        setCompanion(null)
+      }
+    } else {
+      setCompanion(null)
+    }
     setStatus('ready')
   }, [client, logger])
 
@@ -188,6 +217,7 @@ export function useNizDevice(): NizDeviceState {
     setDeviceSupport(null)
     setFirmware(null)
     setCapture(null)
+    setCompanion(null)
     setReadVerification({ attempts: 0, consistent: null })
     setStatus('connecting')
     try {
@@ -213,6 +243,7 @@ export function useNizDevice(): NizDeviceState {
     setDeviceSupport(null)
     setFirmware(null)
     setCapture(null)
+    setCompanion(null)
     setReadVerification({ attempts: 0, consistent: null })
     setProgressRecords(0)
     setProgressTotal(0)
@@ -454,6 +485,7 @@ export function useNizDevice(): NizDeviceState {
       support: deviceSupport,
       capture,
       verification: readVerification,
+      companion,
     })
     downloadJson(
       report,
@@ -461,6 +493,7 @@ export function useNizDevice(): NizDeviceState {
     )
   }, [
     capture,
+    companion,
     device,
     deviceSupport,
     downloadJson,
@@ -488,6 +521,7 @@ export function useNizDevice(): NizDeviceState {
     deviceSupport,
     firmware,
     capture,
+    companion,
     readVerification,
     progressRecords,
     progressTotal,

@@ -9,7 +9,7 @@ import type { DiagnosticLogger } from '../domain/diagnostics'
 import { errorDetails } from '../domain/diagnostics'
 import { NIZ_COMMAND, NIZ_REPORT_LENGTH } from '../protocol/nizProtocol'
 import {
-  NIZ_68_PRO_PRODUCT_ID,
+  NIZ_68_PRO_PRODUCT_IDS,
   NIZ_84_EC_PRODUCT_ID,
   NIZ_87_PRODUCT_ID,
   NIZ_VENDOR_ID,
@@ -18,10 +18,20 @@ import {
 
 export const NIZ_68_PRO_FILTER: HIDDeviceFilter = {
   vendorId: NIZ_VENDOR_ID,
-  productId: NIZ_68_PRO_PRODUCT_ID,
+  productId: NIZ_68_PRO_PRODUCT_IDS[1],
   usagePage: 0x008c,
   usage: 0x0001,
 }
+
+// One filter per 68 Pro family PID so every S / BT / RGB variant
+// appears in the normal picker.
+export const NIZ_68_PRO_FAMILY_FILTERS: readonly HIDDeviceFilter[] =
+  NIZ_68_PRO_PRODUCT_IDS.map((productId) => ({
+    vendorId: NIZ_VENDOR_ID,
+    productId,
+    usagePage: 0x008c,
+    usage: 0x0001,
+  }))
 
 export const NIZ_84_EC_FILTER: HIDDeviceFilter = {
   vendorId: NIZ_VENDOR_ID,
@@ -40,7 +50,7 @@ export const NIZ_COMPATIBILITY_FILTER: HIDDeviceFilter = {
 }
 
 export const NIZ_DEVICE_FILTERS: readonly HIDDeviceFilter[] = [
-  NIZ_68_PRO_FILTER,
+  ...NIZ_68_PRO_FAMILY_FILTERS,
   NIZ_84_EC_FILTER,
   NIZ_87_FILTER,
 ]

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  NIZ_68_PRO_FAMILY_FILTERS,
   NIZ_68_PRO_FILTER,
   NIZ_84_EC_FILTER,
   NIZ_87_FILTER,
@@ -50,11 +51,14 @@ function device(
 }
 
 describe('NIZ WebHID device filters', () => {
-  it('offers the known 68 Pro, 84EC, and reported 87 product IDs', () => {
+  it('offers the known 68 Pro family, 84EC, and reported 87 product IDs', () => {
     expect(NIZ_DEVICE_FILTERS).toEqual([
-      NIZ_68_PRO_FILTER,
+      ...NIZ_68_PRO_FAMILY_FILTERS,
       NIZ_84_EC_FILTER,
       NIZ_87_FILTER,
+    ])
+    expect(NIZ_68_PRO_FAMILY_FILTERS.map((filter) => filter.productId)).toEqual([
+      0x5432, 0x5532, 0x5632, 0x5732,
     ])
     expect(NIZ_68_PRO_FILTER).toEqual({
       vendorId: 0x0483,

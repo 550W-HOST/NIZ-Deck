@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { NizKeyAction } from '../domain/types'
 import {
+  NIZ_CHUNK_DATA_CAPACITY,
   NIZ_COMMAND,
+  NIZ_LIGHT_BLOCK_LENGTH,
+  NIZ_TRACK_BLOCK_LENGTH,
+  NIZ_TRIGGER_BLOCK_LENGTH,
+  chunkDrtBlock,
   decodeVersion,
   encodeCommand,
+  encodeDrtDataChunk,
+  encodeDrtRequest,
   encodeKeymapRecord,
   packetType,
+  parseDrtDataChunk,
   parseKeymapRecord,
   summarizeKeymap,
 } from './nizProtocol'
@@ -181,5 +189,48 @@ describe('encodeKeymapRecord', () => {
     const fixture = [0x00, 0xf0, 0x02, 0x05, 0x01, 0x00, 0x64, 0x02, 0x14, 0x15]
     const report = encodeKeymapRecord(2, 5, { kind: 'emulate', delayMs: 100, keycodes: [20, 21] })
     expect(Array.from(report.slice(0, fixture.length))).toEqual(fixture)
+  })
+})
+
+describe('DRT companion blocks', () => {
+  it('exposes the light / trigger / track command set', () => {
+    expect(NIZ_COMMAND.LIGHT_READ).toBe(0xe2)
+    expect(NIZ_COMMAND.LIGHT_WRITE_BEGIN).toBe(0xe1)
+    expect(NIZ_COMMAND.LIGHT_DATA).toBe(0xe0)
+    expect(NIZ_COMMAND.LIGHT_END).toBe(0xe6)
+    expect(NIZ_COMMAND.TRIGGER_READ).toBe(0xd3)
+    expect(NIZ_COMMAND.TRIGGER_WRITE_BEGIN).toBe(0xd2)
+    expect(NIZ_COMMAND.TRIGGER_DATA).toBe(0xd4)
+    expect(NIZ_COMMAND.TRIGGER_END).toBe(0xd1)
+    expect(NIZ_COMMAND.TRACK_READ).toBe(0xe3)
+    expect(NIZ_LIGHT_BLOCK_LENGTH).toBe(0xcc)
+    expect(NIZ_TRIGGER_BLOCK_LENGTH).toBe(0xcc)
+    expect(NIZ_TRACK_BLOCK_LENGTH).toBe(0x110)
+  })
+
+  it('encodes request and chunk framing', () => {
+    const request = encodeDrtRequest(NIZ_COMMAND.TRIGGER_READ)
+    expect(request).toHaveLength(64)
+    expect(Array.from(request.slice(0, 3))).toEqual([0x00, 0xd3, 0x00])
+
+    const chunk = encodeDrtDataChunk(NIZ_COMMAND.TRIGGER_DATA, [1, 2, 3])
+    expect(chunk).toHaveLength(64)
+    expect(Array.from(chunk.slice(0, 6))).toEqual([0x00, 0xd4, 0x03, 0x01, 0x02, 0x03])
+    expect(parseDrtDataChunk(Array.from(chunk))).toEqual({
+      command: 0xd4,
+      data: [1, 2, 3],
+    })
+  })
+
+  it('rejects oversized chunks and splits full blocks into 61-byte pieces', () => {
+    expect(() => encodeDrtDataChunk(
+      NIZ_COMMAND.LIGHT_DATA,
+      Array.from({ length: NIZ_CHUNK_DATA_CAPACITY + 1 }, () => 1),
+    )).toThrow(RangeError)
+
+    const block = Array.from({ length: NIZ_TRIGGER_BLOCK_LENGTH }, (_, i) => i & 0xff)
+    const chunks = chunkDrtBlock(block)
+    expect(chunks.map((entry) => entry.length)).toEqual([61, 61, 61, 21])
+    expect(chunks.flat()).toEqual(block)
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { KeymapCapture, NizDeviceInfo } from '../domain/types'
+import type { NizSupportedKeyCount } from './nizDeviceModels'
 import type { DraftAssignmentChange } from '../domain/keymapDraft'
 import {
   NIZ_COMMAND,
@@ -92,6 +93,21 @@ class FakeTransport implements HidTransport {
         this.emit([0x00, 0xf0, 0x02, 0x01, 0x00, 0x01, 0x0e])
         this.emit(Array.from({ length: 64 }, () => 0xf6))
       })
+      return
+    }
+    if (command === NIZ_COMMAND.TRIGGER_READ) {
+      queueMicrotask(() => {
+        this.emit([0x00, 0xd4, 0x02, 0x11, 0x22])
+        this.emit([0x00, 0xd4, 0x01, 0x33])
+        this.emit([0x00, 0xd1])
+      })
+      return
+    }
+    if (command === NIZ_COMMAND.LIGHT_READ) {
+      queueMicrotask(() => {
+        this.emit([0x00, 0xe0, 0x01, 0x44])
+        this.emit([0x00, 0xe6])
+      })
     }
   }
 
@@ -106,7 +122,7 @@ class FakeTransport implements HidTransport {
 }
 
 function completeCapture(
-  keyCount: 68 | 84 | 87 = 68,
+  keyCount: NizSupportedKeyCount = 68,
   device = deviceInfo,
   firmware = firmware68,
 ): KeymapCapture {
@@ -148,6 +164,17 @@ describe('NizDeviceClient', () => {
       byLayer: { 1: 1, 2: 1 },
     })
     expect(capture.records[0]?.action).toEqual({ kind: 'keys', keycodes: [1] })
+    await client.disconnect()
+    client.dispose()
+  })
+
+  it('reads trigger and light blocks with D/E-series chunk framing', async () => {
+    const client = new NizDeviceClient(new FakeTransport())
+    await client.connect()
+
+    await expect(client.readTriggerBlock()).resolves.toEqual([0x11, 0x22, 0x33])
+    await expect(client.readLightBlock()).resolves.toEqual([0x44])
+
     await client.disconnect()
     client.dispose()
   })

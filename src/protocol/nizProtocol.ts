@@ -10,6 +10,19 @@ export const NIZ_COMMAND = Object.freeze({
   READ_KEYMAP: 0xf2,
   DATA_END: 0xf6,
   VERSION: 0xf9,
+  // 68 Pro family companion blocks (light / trigger / track):
+  //   light: read 0xE2, write-begin 0xE1, data 0xE0, end 0xE6.
+  LIGHT_DATA: 0xe0,
+  LIGHT_WRITE_BEGIN: 0xe1,
+  LIGHT_READ: 0xe2,
+  LIGHT_END: 0xe6,
+  //   trigger: read 0xD3, write-begin 0xD2, data 0xD4, end 0xD1.
+  TRIGGER_END: 0xd1,
+  TRIGGER_WRITE_BEGIN: 0xd2,
+  TRIGGER_READ: 0xd3,
+  TRIGGER_DATA: 0xd4,
+  //   track: read 0xE3, data 0xE3, end 0xE6.
+  TRACK_READ: 0xe3,
 })
 
 export const NIZ_REPORT_LENGTH = 64
@@ -242,4 +255,66 @@ export function summarizeKeymap(records: readonly KeymapRecord[]): KeymapSummary
     byLayer,
     byAction,
   }
+}
+
+// ---------------------------------------------------------------------------
+// 68 Pro family companion blocks (light / trigger / track).
+//
+// Each WebHID report is 64 bytes with the command at byte 1.
+// Chunked D/E-series reports carry a length at byte 2:
+//   [0]=0x00, [1]=command, [2]=data length, [3..]=data (<=61 bytes).
+// Block sizes: light 0xCC bytes, trigger 0xCC bytes,
+// track/calibration 0x110 bytes.
+// ---------------------------------------------------------------------------
+
+export const NIZ_LIGHT_BLOCK_LENGTH = 0xcc
+export const NIZ_TRIGGER_BLOCK_LENGTH = 0xcc
+export const NIZ_TRACK_BLOCK_LENGTH = 0x110
+export const NIZ_CHUNK_DATA_CAPACITY = 0x3d
+
+export interface NizDataChunk {
+  command: number
+  data: number[]
+}
+
+export function encodeDrtRequest(command: number): Uint8Array<ArrayBuffer> {
+  return encodeCommand(command)
+}
+
+export function encodeDrtDataChunk(
+  command: number,
+  chunk: readonly number[],
+): Uint8Array<ArrayBuffer> {
+  if (chunk.length > NIZ_CHUNK_DATA_CAPACITY) {
+    throw new RangeError('DRT data chunk exceeds 61 bytes')
+  }
+  const report = new Uint8Array(NIZ_REPORT_LENGTH)
+  report[1] = command & 0xff
+  report[2] = chunk.length
+  report.set(chunk, 3)
+  return report
+}
+
+export function parseDrtDataChunk(bytes: readonly number[]): NizDataChunk {
+  if (bytes.length < 3) throw new RangeError('DRT chunk report is too short')
+  const command = bytes[1] ?? 0
+  const length = bytes[2] ?? 0
+  if (length > NIZ_CHUNK_DATA_CAPACITY) {
+    throw new RangeError('DRT chunk length exceeds 61 bytes')
+  }
+  return { command, data: bytes.slice(3, 3 + length) }
+}
+
+export function chunkDrtBlock(
+  block: readonly number[],
+): number[][] {
+  const chunks: number[][] = []
+  for (let offset = 0; offset < block.length; offset += NIZ_CHUNK_DATA_CAPACITY) {
+    chunks.push(block.slice(offset, offset + NIZ_CHUNK_DATA_CAPACITY))
+  }
+  return chunks
+}
+
+export function isDrtEndReport(bytes: readonly number[], command: number): boolean {
+  return packetType(bytes) === command
 }

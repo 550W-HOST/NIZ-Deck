@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NizDeviceInfo } from '../domain/types'
 import {
+  NIZ_68_PRO_PRODUCT_IDS,
   NIZ_68_PRO_PRODUCT_ID,
   NIZ_84_EC_PRODUCT_ID,
   NIZ_87_PRODUCT_ID,
@@ -89,6 +90,18 @@ describe('NiZ device support profiles', () => {
     })
   })
 
+  it('treats every Atom68pro family PID as the verified 68-key profile', () => {
+    for (const productId of NIZ_68_PRO_PRODUCT_IDS) {
+      expect(getNizDeviceSupport(device({ productId }))).toMatchObject({
+        profileId: 'niz-68-pro',
+        verification: 'write-verified',
+        canRead: true,
+        canWrite: true,
+        keyCount: 68,
+      })
+    }
+  })
+
   it('keeps unrelated STM devices metadata-only', () => {
     expect(getNizDeviceSupport(device({
       productName: 'STM32 bootloader',
@@ -121,6 +134,38 @@ describe('NiZ device support profiles', () => {
     }), 84)).toMatchObject({
       profileId: 'community-candidate',
       keyCount: 84,
+      canRead: true,
+      canWrite: false,
+    })
+  })
+
+  it('detects the seven DRT family key counts by product name', () => {
+    const cases: Array<[string, 68 | 82 | 84 | 87 | 99 | 104 | 108]> = [
+      ['Atom68pro', 68],
+      ['Micro82pro', 82],
+      ['mini84', 84],
+      ['X87pro', 87],
+      ['X99', 99],
+      ['S104', 104],
+      ['X108pro', 108],
+    ]
+    for (const [productName, keyCount] of cases) {
+      expect(getNizDeviceSupport(device({ productName, productId: 0x9003 }))).toMatchObject({
+        profileId: 'community-candidate',
+        keyCount,
+        canRead: true,
+        canWrite: false,
+      })
+    }
+  })
+
+  it('accepts an observed 108-key capture for generic candidates', () => {
+    expect(getNizDeviceSupport(device({
+      productName: 'NiZ keyboard',
+      productId: 0x9003,
+    }), 108)).toMatchObject({
+      profileId: 'community-candidate',
+      keyCount: 108,
       canRead: true,
       canWrite: false,
     })

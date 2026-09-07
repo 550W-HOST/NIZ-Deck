@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Cpu, Database, ShieldCheck } from 'lucide-react'
 import type {
   KeymapCapture,
+  NizCompanionBlocks,
   NizDeviceInfo,
 } from '../domain/types'
 import { formatHex } from '../domain/formatters'
@@ -15,6 +16,7 @@ interface DeviceInfoPopoverProps {
   support: NizDeviceSupport | null
   firmware: string | null
   capture: KeymapCapture | null
+  companion: NizCompanionBlocks | null
   readVerification: CompatibilityReadVerification
 }
 
@@ -28,6 +30,7 @@ export function DeviceInfoPopover({
   support,
   firmware,
   capture,
+  companion,
   readVerification,
 }: DeviceInfoPopoverProps) {
   const { t } = useTranslation()
@@ -93,6 +96,32 @@ export function DeviceInfoPopover({
                         : support
                           ? t.device.metadataOnly
                           : '—'}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {companion && (companion.light ?? companion.trigger ?? companion.track) && (
+            <section className="border-b border-line px-4 py-3">
+              <h2 className={sectionHeadingClass}>{t.device.companion}</h2>
+              <dl className="m-0 space-y-2">
+                <div className={rowClass}>
+                  <dt className={termClass}>{t.device.trigger}</dt>
+                  <dd className={descriptionClass}>
+                    {companion.trigger ? `${companion.trigger.length} bytes` : '—'}
+                  </dd>
+                </div>
+                <div className={rowClass}>
+                  <dt className={termClass}>{t.device.light}</dt>
+                  <dd className={descriptionClass}>
+                    {companion.light ? `${companion.light.length} bytes` : '—'}
+                  </dd>
+                </div>
+                <div className={rowClass}>
+                  <dt className={termClass}>{t.device.track}</dt>
+                  <dd className={descriptionClass}>
+                    {companion.track ? `${companion.track.length} bytes` : '—'}
                   </dd>
                 </div>
               </dl>

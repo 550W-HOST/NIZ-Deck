@@ -15,6 +15,9 @@ export function LayoutPicker({
   onChange,
 }: LayoutPickerProps) {
   const { t } = useTranslation()
+  const layoutOptions = KEYBOARD_LAYOUTS.some((option) => option.id === layout.id)
+    ? KEYBOARD_LAYOUTS
+    : [...KEYBOARD_LAYOUTS, layout]
   return (
     <div className="flex items-center gap-[7px] max-[700px]:w-full">
       <label className="relative flex h-[34px] min-w-[154px] items-center gap-[7px] rounded-md border border-line-strong bg-surface py-0 pr-2 pl-[9px] text-[#555e57] focus-within:border-action focus-within:ring-2 focus-within:ring-[rgba(45,99,162,0.14)] max-[700px]:w-full">
@@ -27,7 +30,7 @@ export function LayoutPicker({
           aria-label={t.layout.keyboardLayout}
         >
           <option value="auto">{interpolate(t.layout.auto, { name: layout.shortName })}</option>
-          {KEYBOARD_LAYOUTS.map((option) => (
+          {layoutOptions.map((option) => (
             <option value={option.id} key={option.id}>{option.name}</option>
           ))}
         </select>

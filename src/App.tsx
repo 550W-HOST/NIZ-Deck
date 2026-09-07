@@ -195,6 +195,7 @@ function App() {
                 support={niz.deviceSupport}
                 firmware={niz.firmware}
                 capture={niz.capture}
+                companion={niz.companion}
                 readVerification={niz.readVerification}
               />
               <div className={keymapToolbarActionsClass}>

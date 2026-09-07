@@ -60,6 +60,26 @@ describe('keyboard layout resolution', () => {
     expect(KEYBOARD_LAYOUTS.map(({ keyCount }) => keyCount)).toEqual([68, 84, 87])
   })
 
+  it('resolves a generic layout for counts without a hand-drawn map', () => {
+    for (const keyCount of [82, 99, 104, 108] as const) {
+      const byCapture = resolveKeyboardLayout('auto', {
+        device: null,
+        capture: captureWithMaxPosition(keyCount),
+      })
+      expect(byCapture.source).toBe('capture')
+      expect(byCapture.layout.keyCount).toBe(keyCount)
+      expect(byCapture.layout.keys).toHaveLength(keyCount)
+      expect(physicalKeyAt(byCapture.layout, keyCount)).toBeDefined()
+      expect(physicalKeyAt(byCapture.layout, keyCount + 1)).toBeUndefined()
+    }
+  })
+
+  it('resolves a generic layout manually by id', () => {
+    const result = resolveKeyboardLayout('generic-108', { device: null, capture: null })
+    expect(result.layout.keyCount).toBe(108)
+    expect(result.source).toBe('manual')
+  })
+
   it('detects the connected NIZ 68pro by product name', () => {
     const result = resolveKeyboardLayout('auto', {
       device: niz68Device,

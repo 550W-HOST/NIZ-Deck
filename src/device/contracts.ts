@@ -28,6 +28,12 @@ export interface NizDeviceReader {
   disconnect(): Promise<void>
   readVersion(): Promise<string>
   readKeymap(onProgress?: (progress: ReadProgress) => void): Promise<KeymapCapture>
+  /** 0xCC-byte light block: request 0xE2, data 0xE0 chunks, end 0xE6. */
+  readLightBlock(): Promise<number[]>
+  /** 0xCC-byte trigger block: request 0xD3, data 0xD4 chunks, end 0xD1. */
+  readTriggerBlock(): Promise<number[]>
+  /** 0x110-byte track block: request 0xE3, data 0xE3 chunks, end 0xE6. */
+  readTrackBlock(): Promise<number[]>
 }
 
 export interface NizDeviceWriter {
